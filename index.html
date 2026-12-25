@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>しおり — 自分専用の小説リーダー</title>
+<meta name="description" content="自作の小説を縦書き・横書きで快適に読み返すための、自分専用リーダー。URL・ファイル・画像（OCR）から取り込めます。">
+<meta name="theme-color" content="#f3ede1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="しおり">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&display=swap">
+<style>
+:root{
+  --fs:19px; --lh:1.9;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho",serif;
+  --sans:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
+  --radius:14px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+body[data-theme="shiro"]{--bg:#fbfaf7;--paper:#ffffff;--ink:#1f1d1a;--muted:#77716a;--line:#e7e2da;--card:#ffffff;--accent:#b4442e;--accent-ink:#fff;--chip:#f1eee8;--shadow:0 1px 2px rgba(40,30,20,.06),0 8px 24px rgba(40,30,20,.06)}
+body[data-theme="kinari"]{--bg:#f3ede1;--paper:#f7f2e8;--ink:#2a251f;--muted:#857a6c;--line:#e2d8c6;--card:#fbf7ef;--accent:#b4442e;--accent-ink:#fff;--chip:#ebe3d4;--shadow:0 1px 2px rgba(60,40,20,.07),0 10px 28px rgba(60,40,20,.08)}
+body[data-theme="sepia"]{--bg:#e6d8bd;--paper:#eadfc6;--ink:#3a2d1f;--muted:#7d6a52;--line:#d6c4a3;--card:#efe5cf;--accent:#9c3b26;--accent-ink:#fff;--chip:#dccaa8;--shadow:0 1px 2px rgba(60,40,20,.08),0 10px 28px rgba(60,40,20,.10)}
+body[data-theme="yoru"]{--bg:#141517;--paper:#17181b;--ink:#cfcac0;--muted:#8a857c;--line:#2a2b2f;--card:#1d1e22;--accent:#d97a5f;--accent-ink:#1a1410;--chip:#26272b;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35)}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;transition:background .3s var(--ease),color .3s var(--ease);overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+.view{position:fixed;inset:0;display:none}
+.view.active{display:block}
+.hidden{display:none!important}
+
+/* ---------- Library ---------- */
+#view-library{overflow-y:auto;padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 110px)}
+.lib-wrap{max-width:720px;margin:0 auto}
+.lib-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:26px}
+.brand h1{font-family:var(--serif);font-weight:600;font-size:34px;letter-spacing:.18em;margin:0;line-height:1.2}
+.brand p{margin:6px 0 0;color:var(--muted);font-size:13px;letter-spacing:.06em}
+.icon-btn{width:40px;height:40px;border-radius:12px;display:inline-grid;place-items:center;color:var(--ink);transition:background .2s}
+.icon-btn:hover,.icon-btn:active{background:var(--chip)}
+.icon-btn svg{width:22px;height:22px}
+.section-label{font-size:12px;color:var(--muted);letter-spacing:.12em;margin:0 0 10px 2px}
+#book-list{display:grid;gap:12px}
+.book{display:flex;gap:16px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);transition:transform .25s var(--ease);position:relative;text-align:left;width:100%}
+.book:active{transform:scale(.985)}
+.cover{flex:none;width:62px;height:88px;border-radius:4px 7px 7px 4px;position:relative;overflow:hidden;color:#fbf6ec;box-shadow:inset 4px 0 0 rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.15);display:flex;justify-content:center;padding:8px 0}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.18),rgba(255,255,255,0) 45%,rgba(0,0,0,.08))}
+.cover span{writing-mode:vertical-rl;font-family:var(--serif);font-size:11px;letter-spacing:.08em;line-height:1.35;max-height:100%;overflow:hidden;padding:1px 0 3px;line-break:strict}
+.book-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
+.book-title{font-family:var(--serif);font-weight:600;font-size:17px;line-height:1.45;margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-right:34px}
+.book-meta{font-size:12px;color:var(--muted);margin-top:4px}
+.progress{height:3px;background:var(--chip);border-radius:3px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.book-more{position:absolute;top:8px;right:6px}
+.empty{text-align:center;color:var(--muted);padding:56px 20px;border:1px dashed var(--line);border-radius:var(--radius)}
+.empty strong{display:block;font-family:var(--serif);color:var(--ink);font-size:18px;margin-bottom:6px;font-weight:600}
+.lib-foot{margin-top:30px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ghost{font-size:13px;color:var(--muted);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;transition:background .2s}
+.ghost:hover{background:var(--chip)}
+.store-note{text-align:center;font-size:12px;color:var(--muted);margin-top:12px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 22px);background:var(--ink);color:var(--bg);padding:14px 26px;border-radius:999px;font-weight:500;letter-spacing:.08em;box-shadow:0 10px 30px rgba(0,0,0,.22);display:flex;align-items:center;gap:8px;transition:transform .2s var(--ease)}
+.fab:active{transform:translateX(-50%) scale(.96)}
+.fab svg{width:18px;height:18px}
+
+/* ---------- Reader ---------- */
+#view-reader{background:var(--paper)}
+#reader-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#reader-scroll::-webkit-scrollbar{display:none}
+#reader-content{font-family:var(--serif);font-size:var(--fs);line-height:var(--lh);font-feature-settings:"palt" 0;color:var(--ink)}
+body.gothic #reader-content{font-family:var(--sans)}
+#reader-content p{margin:0;text-indent:1em;text-align:justify}
+#reader-content p.ni{text-indent:0}
+#reader-content p.blank{height:calc(var(--fs) * var(--lh))}
+#reader-content ruby rt{font-size:.5em;color:inherit;opacity:.85}
+.bouten{font-style:normal;text-emphasis:filled sesame;-webkit-text-emphasis:filled sesame}
+.ch-head{margin:0 0 2.2em}
+.ch-no{display:block;font-family:var(--sans);font-size:.62em;color:var(--muted);letter-spacing:.2em}
+.ch-head h2{font-size:1.35em;font-weight:600;letter-spacing:.08em;margin:.5em 0 0;line-height:1.5}
+.ch-end{font-family:var(--sans);font-size:13px;color:var(--muted);letter-spacing:.2em;text-align:center;cursor:pointer;user-select:none}
+/* horizontal */
+#view-reader:not(.vertical) #reader-content{max-width:36em;margin:0 auto;padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 90px)}
+#view-reader:not(.vertical) .ch-end{margin:4em 0 2em;padding:16px;border-top:1px solid var(--line)}
+/* vertical */
+#view-reader.vertical #reader-scroll{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl}
+#view-reader.vertical #reader-content{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;height:100%;padding:calc(env(safe-area-inset-top) + 60px) calc(env(safe-area-inset-right) + 26px) calc(env(safe-area-inset-bottom) + 84px) calc(env(safe-area-inset-left) + 26px);text-orientation:mixed}
+a.btn{color:inherit;text-decoration:none}
+body[data-theme="yoru"]{color-scheme:dark}
+#view-reader.vertical .ch-head{margin:0 0 0 2.2em}
+#view-reader.vertical .ch-end{margin:0 3em 0 2em;padding:16px 8px;border-right:1px solid var(--line)}
+#view-reader.vertical .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
+
+/* overlays */
+.bar{position:absolute;left:0;right:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);transition:transform .3s var(--ease),opacity .3s var(--ease);font-family:var(--sans)}
+.bar.top{top:0;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.bar.bottom{bottom:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);border-top:1px solid var(--line)}
+#view-reader:not(.ui) .bar.top{transform:translateY(-105%);opacity:0;pointer-events:none}
+#view-reader:not(.ui) .bar.bottom{transform:translateY(105%);opacity:0;pointer-events:none}
+.bar-title{flex:1;min-width:0;text-align:center;font-size:13px;line-height:1.35}
+.bar-title b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-title small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.prog-row{display:flex;align-items:center;gap:10px}
+.prog-row .lbl{font-size:12px;color:var(--muted);min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;accent-color:var(--accent);height:28px}
+.mini-hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;text-align:center;font-size:11px;color:var(--muted);font-family:var(--sans);pointer-events:none;opacity:.7;transition:opacity .3s}
+#view-reader.ui .mini-hint{opacity:0}
+.bm-flag{position:absolute;top:0;right:18px;width:14px;height:34px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);z-index:4;transform:translateY(-40px);transition:transform .35s var(--ease)}
+.bm-flag.on{transform:translateY(0)}
+
+/* ---------- Sheets ---------- */
+#backdrop{position:fixed;inset:0;background:rgba(10,8,6,.38);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
+#backdrop.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;max-height:90%;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .32s var(--ease);box-shadow:0 -10px 40px rgba(0,0,0,.18);max-width:720px;margin:0 auto}
+.sheet.on{transform:translateY(0)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px 20px;position:relative}
+.sheet-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;border-radius:4px;background:var(--line);transform:translateX(-50%)}
+.sheet-head h3{margin:10px 0 0;font-family:var(--serif);font-weight:600;font-size:18px;letter-spacing:.06em}
+.sheet-body{overflow-y:auto;padding:6px 20px calc(env(safe-area-inset-bottom) + 20px)}
+.tabs{display:flex;gap:4px;background:var(--chip);border-radius:12px;padding:4px;margin:6px 0 14px;overflow-x:auto}
+.tabs button{flex:1;white-space:nowrap;padding:8px 10px;border-radius:9px;font-size:13px;color:var(--muted);transition:background .2s,color .2s}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:500}
+.field{margin-bottom:14px}
+.field>label,.field .lab{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.06em}
+.inp{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--ink)}
+textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-height:1.7}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{padding:11px 16px;border-radius:11px;background:var(--chip);font-size:14px;font-weight:500;transition:transform .15s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.danger{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.danger.armed{background:var(--accent);color:var(--accent-ink)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;pointer-events:none}
+.note{font-size:12px;color:var(--muted);line-height:1.7;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+.note b{color:var(--ink);font-weight:500}
+.note ol{margin:6px 0 0;padding-left:1.3em}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px dashed var(--line);border-radius:14px;padding:22px 12px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer;transition:background .2s}
+.drop:hover{background:var(--paper)}
+.drop strong{color:var(--ink);font-weight:500;font-size:14px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin-top:12px}
+.thumb{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--paper);border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .no{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:0 6px;border-radius:6px}
+.thumb .x{position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:22px}
+.thumb.done::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);color:#fff;font-size:22px}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px}
+.seg button{padding:7px 14px;border-radius:8px;font-size:13px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:500}
+.bar-prog{height:6px;border-radius:6px;background:var(--chip);overflow:hidden;margin:10px 0 4px}
+.bar-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;margin:10px 0}
+.check input{accent-color:var(--accent);width:18px;height:18px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row .k{font-size:14px}
+.set-row input[type=range]{max-width:55%}
+.swatches{display:flex;gap:10px}
+.sw{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);position:relative;font-family:var(--serif);font-size:13px;display:grid;place-items:center}
+.sw.on{outline:2px solid var(--accent);outline-offset:2px}
+.toc-item{display:flex;width:100%;text-align:left;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
+.toc-item .n{color:var(--muted);font-size:12px;min-width:2.2em;font-variant-numeric:tabular-nums}
+.toc-item.cur{color:var(--accent);font-weight:500}
+.toc-item .t{flex:1;font-family:var(--serif)}
+.bm-item{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.bm-item button.go{flex:1;text-align:left;padding:12px 4px;font-size:13px}
+.bm-item .go small{display:block;color:var(--muted);font-size:11px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:40;max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (min-width:720px){.sheet{bottom:24px;border-radius:20px}}
+</style>
+</head>
+<body data-theme="kinari">
+
+<!-- ============ Library ============ -->
+<main id="view-library" class="view active">
+  <div class="lib-wrap">
+    <header class="lib-head">
+      <div class="brand">
+        <h1>しおり</h1>
+        <p>自分の物語を、読み返す場所。</p>
+      </div>
+      <button class="icon-btn" id="btn-lib-settings" aria-label="表示設定">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </header>
+    <p class="section-label">本棚</p>
+    <div id="book-list"></div>
+    <div class="lib-foot">
+      <button class="ghost" id="btn-backup">バックアップを保存</button>
+      <button class="ghost" id="btn-restore">バックアップから復元</button>
+      <input type="file" id="restore-file" accept=".json,application/json" class="hidden">
+    </div>
+    <p class="store-note" id="store-note"></p>
+  </div>
+  <button class="fab" id="btn-add">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    取り込む
+  </button>
+</main>
+
+<!-- ============ Reader ============ -->
+<section id="view-reader" class="view vertical">
+  <div class="bm-flag" id="bm-flag"></div>
+  <div id="reader-scroll"><article id="reader-content"></article></div>
+  <div class="mini-hint" id="mini-hint">中央タップでメニュー</div>
+  <header class="bar top">
+    <button class="icon-btn" id="btn-back" aria-label="本棚へ戻る">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="bar-title"><b id="rd-book"></b><small id="rd-chapter"></small></div>
+    <button class="icon-btn" id="btn-bookmark" aria-label="しおりを挟む">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M7 4h10v16l-5-4-5 4z"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-toc" aria-label="目次">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-settings" aria-label="表示設定">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 19l5-14h1l5 14M6.5 13h7"/><path d="M17 19l2.5-7h.5l2.5 7" transform="translate(-2 0)"/></svg>
+    </button>
+  </header>
+  <footer class="bar bottom">
+    <div class="prog-row">
+      <button class="icon-btn" id="btn-prev-ch" aria-label="前の章">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
+      </button>
+      <input type="range" id="rd-range" min="0" max="1000" value="0" aria-label="章内の位置">
+      <span class="lbl" id="rd-pct">0%</span>
+      <button class="icon-btn" id="btn-next-ch" aria-label="次の章">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </footer>
+</section>
+
+<div id="backdrop"></div>
+
+<!-- ============ Import sheet ============ -->
+<div class="sheet" id="sheet-import" role="dialog" aria-label="取り込み">
+  <div class="sheet-head"><h3>物語を取り込む</h3><button class="icon-btn" data-close aria-label="閉じる">✕</button></div>
+  <div class="sheet-body">
+    <div class="tabs" id="imp-tabs">
+      <button data-tab="paste" class="on">貼り付け</button>
+      <button data-tab="file">ファイル</button>
+      <button data-tab="url">URL</button>
+      <button data-tab="ocr">画像から</button>
+    </div>
+
+    <div data-pane="paste">
+      <div class="field">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <span class="lab" style="margin:0">本文</span>
+          <button class="btn" id="btn-clip" style="padding:6px 12px;font-size:12px">クリップボードから貼り付け</button>
+        </div>
+        <textarea class="inp" id="imp-text" placeholder="ここに本文を貼り付けます。&#10;&#10;「第1話」「# 見出し」「プロローグ」などの行で自動的に章に分かれます。&#10;ルビは ｜漢字《かんじ》、傍点は 《《ここ》》 の形式に対応しています。"></textarea>
+        <div class="book-meta" id="imp-stats"></div>
+      </div>
+    </div>
+
+    <div data-pane="file" class="hidden">
+      <label class="drop" for="imp-file">
+        <strong>テキストファイルを選ぶ</strong>
+        .txt / .md / .html（UTF-8・Shift_JIS 対応）<br>複数選ぶと、ファイル名順に章として並べます
+      </label>
+      <input type="file" id="imp-file" class="hidden" multiple accept=".txt,.md,.markdown,.html,.htm,text/plain,text/html,text/markdown">
+    </div>
+
+    <div data-pane="url" class="hidden">
+      <div class="field">
+        <label for="imp-url">ページのURL</label>
+        <input class="inp" id="imp-url" type="url" inputmode="url" placeholder="https://…">
+      </div>
+      <button class="btn primary block" id="btn-url">読み込む</button>
+      <div id="url-fallback" class="hidden"></div>
+      <div class="note">テキストファイルのURLや、外部読み込みを許可しているページなら直接取り込めます。Geminiの共有リンクなど、多くのサイトはブラウザからの直接読み込みを制限しているため、その場合はコピー＆貼り付けの手順を案内します。</div>
+    </div>
+
+    <div data-pane="ocr" class="hidden">
+      <label class="drop" for="ocr-file">
+        <strong>ページの画像を選ぶ（複数可）</strong>
+        スキャン画像・写真から文字を起こします。ファイル名順に並びます
+      </label>
+      <input type="file" id="ocr-file" class="hidden" multiple accept="image/*">
+      <div class="thumbs" id="ocr-thumbs"></div>
+      <div class="set-row" style="border-bottom:0">
+        <span class="k">文字の向き</span>
+        <div class="seg" id="ocr-dir"><button data-v="v" class="on">縦書き</button><button data-v="h">横書き</button></div>
+      </div>
+      <label class="check"><input type="checkbox" id="ocr-join" checked> 行の折り返しをつなげて段落にする</label>
+      <button class="btn primary block" id="btn-ocr" disabled>文字起こしを開始</button>
+      <div id="ocr-progress" class="hidden">
+        <div class="bar-prog"><i id="ocr-bar"></i></div>
+        <div class="book-meta" id="ocr-status"></div>
+      </div>
+      <div class="note">端末内で処理するので画像は外部に送信されません。初回のみ日本語の辞書データ（約2MB）をダウンロードします。精度は「そこそこ」なので、結果は「貼り付け」タブで確認・修正してから保存してください。<br><b>コツ：</b>1ページずつ、まっすぐ・明るく撮影するほど精度が上がります。</div>
+    </div>
+
+    <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:14px">
+      <div class="field">
+        <label for="imp-target">保存先</label>
+        <select class="inp" id="imp-target"></select>
+      </div>
+      <div class="field">
+        <label for="imp-title" id="imp-title-label">タイトル</label>
+        <input class="inp" id="imp-title" placeholder="未入力なら本文の1行目から自動で付けます">
+      </div>
+      <button class="btn primary block" id="btn-save">保存して読む</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOC sheet ============ -->
+<div class="sheet" id="sheet-toc" role="dialog" aria-label="目次">
+  <div class="sheet-head"><h3>目次</h3><button class="icon-btn" data-close aria-label="閉じる">✕</button></div>
+  <div class="sheet-body">
+    <div class="tabs" id="toc-tabs"><button data-tab="toc" class="on">章</button><button data-tab="bm">しおり</button></div>
+    <div data-pane="toc" id="toc-list"></div>
+    <div data-pane="bm" class="hidden" id="bm-list"></div>
+  </div>
+</div>
+
+<!-- ============ Settings sheet ============ -->
+<div class="sheet" id="sheet-settings" role="dialog" aria-label="表示設定">
+  <div class="sheet-head"><h3>表示設定</h3><button class="icon-btn" data-close aria-label="閉じる">✕</button></div>
+  <div class="sheet-body">
+    <div class="set-row"><span class="k">組み方</span><div class="seg" id="set-dir"><button data-v="vertical">縦書き</button><button data-v="horizontal">横書き</button></div></div>
+    <div class="set-row"><span class="k">書体</span><div class="seg" id="set-font"><button data-v="mincho">明朝</button><button data-v="gothic">ゴシック</button></div></div>
+    <div class="set-row"><span class="k">文字サイズ <small id="v-size" style="color:var(--muted)"></small></span><input type="range" id="set-size" min="14" max="30" step="1"></div>
+    <div class="set-row"><span class="k">行間 <small id="v-lh" style="color:var(--muted)"></small></span><input type="range" id="set-lh" min="1.4" max="2.6" step="0.1"></div>
+    <div class="set-row"><span class="k">背景</span>
+      <div class="swatches" id="set-theme">
+        <button class="sw" data-v="shiro" style="background:#fbfaf7;color:#222" aria-label="白">白</button>
+        <button class="sw" data-v="kinari" style="background:#f3ede1;color:#2a251f" aria-label="生成り">生</button>
+        <button class="sw" data-v="sepia" style="background:#e6d8bd;color:#3a2d1f" aria-label="セピア">茶</button>
+        <button class="sw" data-v="yoru" style="background:#17181b;color:#cfcac0" aria-label="夜">夜</button>
+      </div>
+    </div>
+    <div class="set-row"><span class="k">端のタップでページ送り</span><label class="check" style="margin:0"><input type="checkbox" id="set-tap"></label></div>
+  </div>
+</div>
+
+<!-- ============ Book menu sheet ============ -->
+<div class="sheet" id="sheet-book" role="dialog" aria-label="本の操作">
+  <div class="sheet-head"><h3>本の操作</h3><button class="icon-btn" data-close aria-label="閉じる">✕</button></div>
+  <div class="sheet-body">
+    <div class="field">
+      <label for="bk-title">タイトル</label>
+      <div class="row"><input class="inp" id="bk-title" style="flex:1"><button class="btn" id="bk-rename">変更</button></div>
+    </div>
+    <div class="book-meta" id="bk-meta" style="margin-bottom:14px"></div>
+    <div class="row" style="flex-direction:column;align-items:stretch">
+      <button class="btn" id="bk-export">テキストファイルとして書き出す</button>
+      <button class="btn danger" id="bk-delete">この本を削除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ================= Storage (IndexedDB, falls back to memory) ================= */
+const Store = (() => {
+  let db = null; const mem = new Map();
+  const wrap = req => new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
+  return {
+    async open() {
+      try {
+        db = await new Promise((res, rej) => {
+          const req = indexedDB.open('shiori-reader', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('books', { keyPath: 'id' });
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+          setTimeout(() => rej(new Error('timeout')), 3000);
+        });
+      } catch (e) { db = null; }
+    },
+    get persistent() { return !!db; },
+    async all() { return db ? wrap(db.transaction('books').objectStore('books').getAll()) : [...mem.values()]; },
+    async put(b) { if (!db) { mem.set(b.id, b); return; } return wrap(db.transaction('books', 'readwrite').objectStore('books').put(b)); },
+    async del(id) { if (!db) { mem.delete(id); return; } return wrap(db.transaction('books', 'readwrite').objectStore('books').delete(id)); },
+  };
+})();
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+/* ================= Settings ================= */
+const DEFAULTS = { dir: 'vertical', size: 19, lh: 1.9, font: 'mincho', theme: 'kinari', tap: true };
+const S = Object.assign({}, DEFAULTS, ls.get('shiori-settings', {}));
+const reader = $('#view-reader');
+const scroller = $('#reader-scroll');
+const THEME_COLORS = { shiro: '#fbfaf7', kinari: '#f3ede1', sepia: '#e6d8bd', yoru: '#141517' };
+
+function applySettings(keepPos = true) {
+  const r = keepPos && state.book ? getRatio() : null;
+  document.body.dataset.theme = S.theme;
+  document.documentElement.style.setProperty('--fs', S.size + 'px');
+  document.documentElement.style.setProperty('--lh', S.lh);
+  document.body.classList.toggle('gothic', S.font === 'gothic');
+  reader.classList.toggle('vertical', S.dir === 'vertical');
+  $('meta[name=theme-color]').setAttribute('content', THEME_COLORS[S.theme]);
+  // reflect controls
+  $$('#set-dir button').forEach(b => b.classList.toggle('on', b.dataset.v === S.dir));
+  $$('#set-font button').forEach(b => b.classList.toggle('on', b.dataset.v === S.font));
+  $$('#set-theme .sw').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
+  $('#set-size').value = S.size; $('#v-size').textContent = S.size + 'px';
+  $('#set-lh').value = S.lh; $('#v-lh').textContent = Number(S.lh).toFixed(1);
+  $('#set-tap').checked = S.tap;
+  if (r != null) requestAnimationFrame(() => { setRatio(r); updateProgressUI(); });
+}
+function saveSettings() { ls.set('shiori-settings', S); applySettings(); }
+
+/* ================= Text processing ================= */
+const CH_RE = /^\s*(?:#{1,3}\s*(.+)|((?:第[0-9０-９一二三四五六七八九十百千〇零]+[話章部幕節回編]|プロローグ|エピローグ|序章|終章|幕間|間章|番外編|あとがき)(?:[\s　:：・\-－—―].*)?))\s*$/;
+
+function normalize(t) { return t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' '); }
+function trimBlank(t) { return t.replace(/^\s*\n/, '').replace(/\n\s*$/, ''); }
+function chunkText(t, size) {
+  const out = []; let i = 0;
+  while (i < t.length) {
+    let end = Math.min(t.length, i + size);
+    if (end < t.length) { const nl = t.indexOf('\n', end); end = nl === -1 ? t.length : nl; }
+    out.push(t.slice(i, end).replace(/^\n+/, '')); i = end;
+  }
+  return out;
+}
+function splitChapters(text) {
+  const lines = normalize(text).split('\n');
+  const chs = []; let cur = { title: '', lines: [] };
+  for (const line of lines) {
+    const m = line.length <= 60 ? line.match(CH_RE) : null;
+    if (m) {
+      if (cur.title || cur.lines.join('').trim()) chs.push(cur);
+      cur = { title: (m[1] || m[2]).trim(), lines: [] };
+    } else cur.lines.push(line);
+  }
+  if (cur.title || cur.lines.join('').trim()) chs.push(cur);
+  const res = [];
+  chs.forEach(c => {
+    const title = c.title || (chs.length === 1 ? '本文' : 'はじめに');
+    const body = trimBlank(c.lines.join('\n'));
+    if (body.length <= 30000) res.push({ title, text: body });
+    else chunkText(body, 20000).forEach((p, i) => res.push({ title: `${title}（${i + 1}）`, text: p }));
+  });
+  return res.length ? res : [{ title: '本文', text: '' }];
+}
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/《《([^》\n]+?)》》/g, '<em class="bouten">$1</em>');
+  s = s.replace(/[|｜]([^|｜《\n]{1,30}?)《([^》\n]{1,40})》/g, '<ruby>$1<rt>$2</rt></ruby>');
+  s = s.replace(/([\u4E00-\u9FFF\u3400-\u4DBF々〆ヵヶ]{1,20})《([^》\n]{1,40})》/g, '<ruby>$1<rt>$2</rt></ruby>');
+  s = s.replace(/(^|[^0-9A-Za-z.,])([0-9]{1,2})(?![0-9A-Za-z.,])/g, '$1<span class="tcy">$2</span>');
+  s = s.replace(/(!!|!\?|\?!|\?\?)/g, '<span class="tcy">$1</span>');
+  return s;
+}
+function chapterHTML(ch, idx, total) {
+  const paras = ch.text.split('\n').map(l => {
+    if (!l.trim()) return '<p class="blank"></p>';
+    const ni = /^[　「『（(【〈《―—…・\s]/.test(l) ? ' class="ni"' : '';
+    return `<p${ni}>${inline(l)}</p>`;
+  }).join('');
+  const end = idx < total - 1 ? '次の章へ' : '— 了 —';
+  return `<header class="ch-head"><span class="ch-no">${idx + 1} / ${total}</span><h2>${inline(ch.title)}</h2></header>${paras}<div class="ch-end" data-next>${end}</div>`;
+}
+function guessTitle(t) {
+  const line = normalize(t).split('\n').map(s => s.trim()).find(s => s && !CH_RE.test(s));
+  return line ? line.replace(/^#+\s*/, '').slice(0, 30) : '無題';
+}
+function charCount(b) { return b.chapters.reduce((n, c) => n + c.text.replace(/\s/g, '').length, 0); }
+
+function htmlToText(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('script,style,noscript,nav,footer,aside,form,svg,button,iframe').forEach(n => n.remove());
+  const root = doc.querySelector('#novel_honbun, .js-novel-text, .widget-episodeBody, message-content, .markdown, article, main') || doc.body;
+  const BLOCK = /^(P|DIV|H[1-6]|LI|SECTION|ARTICLE|BLOCKQUOTE|PRE|TR|HR|UL|OL|TABLE|HEADER|MAIN)$/;
+  let out = '';
+  (function walk(n) {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) { out += c.nodeValue.replace(/[ \t\r\n]+/g, ' '); continue; }
+      if (c.nodeType !== 1) continue;
+      const tag = c.tagName;
+      if (tag === 'BR') { out += '\n'; continue; }
+      if (tag === 'RT' || tag === 'RP') continue;
+      if (tag === 'RUBY') {
+        const rt = [...c.querySelectorAll('rt')].map(e => e.textContent).join('');
+        const base = [...c.childNodes].filter(x => !(x.nodeType === 1 && /^(RT|RP)$/.test(x.tagName))).map(x => x.textContent).join('');
+        out += rt ? `｜${base}《${rt}》` : base; continue;
+      }
+      const block = BLOCK.test(tag);
+      if (block) out += '\n';
+      walk(c);
+      if (block) out += '\n';
+    }
+  })(root || doc);
+  out = out.split('\n').map(l => l.replace(/^ +| +$/g, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { text: out, title: (doc.title || '').trim() };
+}
+
+/* ================= App state ================= */
+let books = [];
+const state = { book: null, ch: 0 };
+let saveTimer = null;
+
+function toast(msg, ms = 2200) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms);
+}
+
+/* ================= Sheets ================= */
+let openSheetEl = null;
+function openSheet(id) {
+  if (openSheetEl) openSheetEl.classList.remove('on');
+  openSheetEl = $('#' + id); openSheetEl.classList.add('on'); $('#backdrop').classList.add('on');
+}
+function closeSheet() {
+  if (openSheetEl) openSheetEl.classList.remove('on');
+  openSheetEl = null; $('#backdrop').classList.remove('on');
+}
+$('#backdrop').addEventListener('click', closeSheet);
+$$('[data-close]').forEach(b => b.addEventListener('click', closeSheet));
+function bindTabs(tabsSel, sheetSel, onChange) {
+  $$(tabsSel + ' button').forEach(btn => btn.addEventListener('click', () => {
+    $$(tabsSel + ' button').forEach(b => b.classList.toggle('on', b === btn));
+    $$(sheetSel + ' [data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== btn.dataset.tab));
+    onChange && onChange(btn.dataset.tab);
+  }));
+}
+function switchTab(tabsSel, name) { $(`${tabsSel} button[data-tab="${name}"]`).click(); }
+
+/* ================= Library ================= */
+const COVER_COLORS = ['#7a4b3a', '#3f5a5a', '#5b5a3c', '#6b3f4f', '#3c4a63', '#7b5d36', '#4d5e49', '#5a4a6a'];
+function coverColor(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COVER_COLORS[h % COVER_COLORS.length]; }
+function fmtDate(ts) { if (!ts) return ''; const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+function bookProgress(b) { const n = b.chapters.length || 1; return Math.min(1, ((b.pos?.ch || 0) + (b.pos?.ratio || 0)) / n); }
+
+function renderLibrary() {
+  const list = $('#book-list');
+  books.sort((a, b) => (b.lastReadAt || b.createdAt) - (a.lastReadAt || a.createdAt));
+  if (!books.length) {
+    list.innerHTML = `<div class="empty"><strong>本棚はまだ空です</strong>下の「取り込む」から、小説を追加しましょう。</div>`;
+  } else {
+    list.innerHTML = books.map(b => {
+      const p = Math.round(bookProgress(b) * 100);
+      return `<div class="book" data-id="${b.id}" role="button" tabindex="0">
+        <div class="cover" style="background:${coverColor(b.title)}"><span>${esc(b.title)}</span></div>
+        <div class="book-info">
+          <div><h2 class="book-title">${esc(b.title)}</h2>
+          <div class="book-meta">${b.chapters.length}章 ・ ${charCount(b).toLocaleString()}字${b.lastReadAt ? ' ・ ' + fmtDate(b.lastReadAt) : ''}</div></div>
+          <div><div class="book-meta">${p ? `${p}% 読了` : '未読'}</div><div class="progress"><i style="width:${p}%"></i></div></div>
+        </div>
+        <button class="icon-btn book-more" data-more="${b.id}" aria-label="本の操作">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+        </button>
+      </div>`;
+    }).join('');
+  }
+  $('#store-note').textContent = Store.persistent ? 'データはこの端末のブラウザ内にだけ保存されます。' : '※この画面では保存できないため、閉じると内容が消えます（プレビュー環境）。';
+}
+$('#book-list').addEventListener('click', e => {
+  const more = e.target.closest('[data-more]');
+  if (more) { e.stopPropagation(); openBookMenu(more.dataset.more); return; }
+  const card = e.target.closest('.book'); if (card) openBook(card.dataset.id);
+});
+
+/* ================= Reader ================= */
+const isV = () => S.dir === 'vertical';
+function maxScroll() { return isV() ? scroller.scrollWidth - scroller.clientWidth : scroller.scrollHeight - scroller.clientHeight; }
+function curScroll() { return isV() ? Math.abs(scroller.scrollLeft) : scroller.scrollTop; }
+function getRatio() { const m = maxScroll(); return m <= 0 ? 0 : Math.min(1, curScroll() / m); }
+function setRatio(r) { const m = maxScroll(); if (isV()) scroller.scrollLeft = -r * m; else scroller.scrollTop = r * m; }
+
+function openBook(id) {
+  const b = books.find(x => x.id === id); if (!b) return;
+  state.book = b;
+  $('#view-library').classList.remove('active'); reader.classList.add('active');
+  $('#rd-book').textContent = b.title;
+  openChapter(b.pos?.ch || 0, b.pos?.ratio || 0);
+  reader.classList.add('ui'); clearTimeout(openBook._t);
+  openBook._t = setTimeout(() => reader.classList.remove('ui'), 1800);
+}
+function openChapter(i, ratio = 0) {
+  const b = state.book; i = Math.max(0, Math.min(b.chapters.length - 1, i));
+  state.ch = i;
+  $('#reader-content').innerHTML = chapterHTML(b.chapters[i], i, b.chapters.length);
+  $('#rd-chapter').textContent = b.chapters[i].title;
+  scroller.scrollLeft = 0; scroller.scrollTop = 0;
+  requestAnimationFrame(() => { setRatio(ratio); updateProgressUI(); savePos(); });
+}
+function closeReader() {
+  savePos(true);
+  reader.classList.remove('active', 'ui'); $('#view-library').classList.add('active');
+  state.book = null; renderLibrary();
+}
+function savePos(now) {
+  if (!state.book) return;
+  const b = state.book;
+  b.pos = { ch: state.ch, ratio: getRatio() }; b.lastReadAt = Date.now();
+  clearTimeout(saveTimer);
+  if (now) Store.put(b); else saveTimer = setTimeout(() => Store.put(b), 400);
+}
+function updateProgressUI() {
+  if (!state.book) return;
+  const r = getRatio();
+  $('#rd-range').value = Math.round(r * 1000);
+  $('#rd-pct').textContent = Math.round(r * 100) + '%';
+  const near = (state.book.bookmarks || []).some(m => m.ch === state.ch && Math.abs(m.ratio - r) < 0.02);
+  $('#bm-flag').classList.toggle('on', near);
+}
+function page(dir) {
+  const m = maxScroll(), c = curScroll(), b = state.book;
+  if (dir > 0 && c >= m - 4) {
+    if (state.ch < b.chapters.length - 1) openChapter(state.ch + 1, 0); else toast('最後まで読みました');
+    return;
+  }
+  if (dir < 0 && c <= 4) { if (state.ch > 0) openChapter(state.ch - 1, 1); return; }
+  const step = (isV() ? scroller.clientWidth : scroller.clientHeight) * 0.9;
+  if (isV()) scroller.scrollBy({ left: -dir * step, behavior: 'smooth' });
+  else scroller.scrollBy({ top: dir * step, behavior: 'smooth' });
+}
+scroller.addEventListener('scroll', () => { updateProgressUI(); savePos(); }, { passive: true });
+scroller.addEventListener('click', e => {
+  if (e.target.closest('[data-next]')) {
+    if (state.ch < state.book.chapters.length - 1) openChapter(state.ch + 1, 0); return;
+  }
+  if (String(window.getSelection && window.getSelection()).length) return;
+  if (reader.classList.contains('ui')) { reader.classList.remove('ui'); return; }
+  const x = e.clientX / window.innerWidth;
+  if (!S.tap || (x > 0.3 && x < 0.7)) { reader.classList.add('ui'); return; }
+  const left = x <= 0.3;
+  page(isV() ? (left ? 1 : -1) : (left ? -1 : 1));
+});
+document.addEventListener('keydown', e => {
+  if (!state.book || openSheetEl || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', ' ', 'PageDown', 'PageUp'].includes(e.key)) {
+    e.preventDefault();
+    const next = isV() ? ['ArrowLeft', ' ', 'PageDown', 'ArrowDown'] : ['ArrowRight', ' ', 'PageDown', 'ArrowDown'];
+    page(next.includes(e.key) ? 1 : -1);
+  } else if (e.key === 'Escape') closeReader();
+});
+window.addEventListener('resize', () => {
+  if (!state.book) return; const r = state.book.pos?.ratio ?? getRatio();
+  requestAnimationFrame(() => setRatio(r));
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(true); });
+$('#rd-range').addEventListener('input', e => { setRatio(e.target.value / 1000); });
+$('#btn-back').addEventListener('click', closeReader);
+$('#btn-prev-ch').addEventListener('click', () => { if (state.ch > 0) openChapter(state.ch - 1, 0); else setRatio(0); });
+$('#btn-next-ch').addEventListener('click', () => { if (state.ch < state.book.chapters.length - 1) openChapter(state.ch + 1, 0); else toast('最後の章です'); });
+
+/* ---- bookmarks & TOC ---- */
+function visibleSnippet() {
+  const x = isV() ? window.innerWidth * 0.75 : window.innerWidth / 2;
+  const y = isV() ? window.innerHeight / 2 : window.innerHeight * 0.3;
+  const el = document.elementFromPoint(x, y)?.closest('p');
+  const t = el ? el.textContent.trim() : '';
+  return t ? t.slice(0, 40) : '';
+}
+$('#btn-bookmark').addEventListener('click', () => {
+  const b = state.book; b.bookmarks = b.bookmarks || [];
+  const r = getRatio();
+  const i = b.bookmarks.findIndex(m => m.ch === state.ch && Math.abs(m.ratio - r) < 0.02);
+  if (i >= 0) { b.bookmarks.splice(i, 1); toast('しおりを外しました'); }
+  else { b.bookmarks.push({ id: uid(), ch: state.ch, ratio: r, text: visibleSnippet(), at: Date.now() }); toast('しおりを挟みました'); }
+  Store.put(b); updateProgressUI();
+});
+function renderTOC() {
+  const b = state.book;
+  $('#toc-list').innerHTML = b.chapters.map((c, i) => `<button class="toc-item ${i === state.ch ? 'cur' : ''}" data-ch="${i}"><span class="n">${i + 1}</span><span class="t">${esc(c.title)}</span><span class="n" style="text-align:right">${c.text.replace(/\s/g, '').length.toLocaleString()}字</span></button>`).join('');
+  const bms = (b.bookmarks || []).slice().sort((x, y) => x.ch - y.ch || x.ratio - y.ratio);
+  $('#bm-list').innerHTML = bms.length ? bms.map(m => `<div class="bm-item"><button class="go" data-bm="${m.id}">${esc(b.chapters[m.ch]?.title || '')} ・ ${Math.round(m.ratio * 100)}%<small>${esc(m.text || '')}</small></button><button class="icon-btn" data-delbm="${m.id}" aria-label="削除">✕</button></div>`).join('')
+    : '<p class="book-meta" style="padding:16px 4px">しおりはまだありません。読書中に上部のしおりボタンで挟めます。</p>';
+}
+$('#btn-toc').addEventListener('click', () => { renderTOC(); openSheet('sheet-toc'); setTimeout(() => $('#toc-list .cur')?.scrollIntoView({ block: 'center' }), 50); });
+bindTabs('#toc-tabs', '#sheet-toc');
+$('#sheet-toc').addEventListener('click', e => {
+  const ch = e.target.closest('[data-ch]'); if (ch) { closeSheet(); openChapter(+ch.dataset.ch, 0); return; }
+  const go = e.target.closest('[data-bm]');
+  if (go) { const m = state.book.bookmarks.find(x => x.id === go.dataset.bm); closeSheet(); openChapter(m.ch, m.ratio); return; }
+  const del = e.target.closest('[data-delbm]');
+  if (del) { state.book.bookmarks = state.book.bookmarks.filter(x => x.id !== del.dataset.delbm); Store.put(state.book); renderTOC(); updateProgressUI(); }
+});
+
+/* ---- settings ---- */
+const openSettings = () => { applySettings(false); openSheet('sheet-settings'); };
+$('#btn-settings').addEventListener('click', openSettings);
+$('#btn-lib-settings').addEventListener('click', openSettings);
+$('#set-dir').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { S.dir = v; saveSettings(); } });
+$('#set-font').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { S.font = v; saveSettings(); } });
+$('#set-theme').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { S.theme = v; saveSettings(); } });
+$('#set-size').addEventListener('input', e => { S.size = +e.target.value; saveSettings(); });
+$('#set-lh').addEventListener('input', e => { S.lh = +e.target.value; saveSettings(); });
+$('#set-tap').addEventListener('change', e => { S.tap = e.target.checked; saveSettings(); });
+
+/* ================= Import ================= */
+let importSource = 'paste';
+function refreshTargets() {
+  const sel = $('#imp-target');
+  sel.innerHTML = '<option value="new">新しい本として追加</option>' + books.map(b => `<option value="${b.id}">「${esc(b.title)}」の末尾に章を追加</option>`).join('');
+  onTargetChange();
+}
+function onTargetChange() {
+  const isNew = $('#imp-target').value === 'new';
+  $('#imp-title-label').textContent = isNew ? 'タイトル' : '追加する章のタイトル（見出しが無い場合に使用）';
+}
+$('#imp-target').addEventListener('change', onTargetChange);
+function updateImpStats() {
+  const t = $('#imp-text').value;
+  if (!t.trim()) { $('#imp-stats').textContent = ''; return; }
+  const chs = splitChapters(t);
+  $('#imp-stats').textContent = `${t.replace(/\s/g, '').length.toLocaleString()}字 ・ ${chs.length}章として保存されます`;
+}
+$('#imp-text').addEventListener('input', () => { importSource = 'paste'; updateImpStats(); });
+function setImportText(text, title, source) {
+  $('#imp-text').value = text; importSource = source;
+  if (title && !$('#imp-title').value) $('#imp-title').value = title.slice(0, 60);
+  switchTab('#imp-tabs', 'paste'); updateImpStats();
+}
+$('#btn-add').addEventListener('click', () => { refreshTargets(); openSheet('sheet-import'); });
+bindTabs('#imp-tabs', '#sheet-import');
+
+$('#btn-clip').addEventListener('click', async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (!t) return toast('クリップボードが空です');
+    $('#imp-text').value = t; importSource = 'clipboard'; updateImpStats(); toast('貼り付けました');
+  } catch { toast('この環境では読み取れません。本文欄を長押しして貼り付けてください', 3200); }
+});
+
+/* ---- file ---- */
+async function readFileText(file) {
+  const buf = await file.arrayBuffer();
+  let t;
+  try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { try { t = new TextDecoder('shift_jis').decode(buf); } catch { t = new TextDecoder().decode(buf); } }
+  t = normalize(t);
+  let title = file.name.replace(/\.[^.]+$/, '');
+  if (/\.html?$/i.test(file.name) || /^\s*<(!doctype|html)/i.test(t)) { const r = htmlToText(t); t = r.text; title = r.title || title; }
+  return { text: t, title };
+}
+$('#imp-file').addEventListener('change', async e => {
+  const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }));
+  if (!files.length) return;
+  try {
+    const parts = await Promise.all(files.map(readFileText));
+    let text;
+    if (parts.length === 1) text = parts[0].text;
+    else text = parts.map(p => (splitChapters(p.text).length > 1 || CH_RE.test(p.text.split('\n')[0] || '')) ? p.text : `# ${p.title}\n${p.text}`).join('\n\n');
+    setImportText(text, parts.length === 1 ? parts[0].title : '', 'file');
+    toast(`${files.length}件のファイルを読み込みました。確認して保存してください`, 3000);
+  } catch (err) { toast('ファイルを読み込めませんでした'); }
+  e.target.value = '';
+});
+
+/* ---- URL ---- */
+$('#btn-url').addEventListener('click', async () => {
+  const url = $('#imp-url').value.trim();
+  const fb = $('#url-fallback'); fb.classList.add('hidden');
+  if (!/^https?:\/\//i.test(url)) return toast('http(s):// から始まるURLを入力してください');
+  const btn = $('#btn-url'); btn.disabled = true; btn.textContent = '読み込み中…';
+  try {
+    const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const ct = res.headers.get('content-type') || ''; const raw = await res.text();
+    let text = raw, title = '';
+    if (/html/i.test(ct) || /^\s*</.test(raw)) { const r = htmlToText(raw); text = r.text; title = r.title; }
+    if (!text.trim() || text.trim().length < 20) throw new Error('empty');
+    setImportText(normalize(text), title, 'url'); toast('読み込みました。内容を確認して保存してください', 3000);
+  } catch (err) {
+    const isGemini = /gemini\.google\.com|g\.co\/gemini/i.test(url);
+    fb.innerHTML = `<div class="note"><b>${isGemini ? 'Geminiの共有ページは、セキュリティ上ブラウザから直接読み込めません。' : 'このページはブラウザから直接読み込めませんでした（サイト側の制限）。'}</b>
+      次の手順でかんたんに取り込めます：
+      <ol><li>下のボタンでページを開く</li><li>本文を長押し →「すべて選択」→「コピー」</li><li>この画面に戻り「貼り付け」タブの<b>クリップボードから貼り付け</b>を押す</li></ol>
+      <div class="row" style="margin-top:10px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">ページを開く</a><button class="btn" id="fb-paste">貼り付けタブへ</button></div></div>`;
+    fb.classList.remove('hidden');
+    $('#fb-paste').addEventListener('click', () => switchTab('#imp-tabs', 'paste'));
+  } finally { btn.disabled = false; btn.textContent = '読み込む'; }
+});
+
+/* ---- OCR (Tesseract.js, on-device) ---- */
+let ocrFiles = []; let ocrDir = 'v'; let tessLoading = null;
+function renderThumbs() {
+  $('#ocr-thumbs').innerHTML = ocrFiles.map((f, i) => `<div class="thumb ${f.done ? 'done' : ''}"><img src="${f.url}" alt=""><span class="no">${i + 1}</span><button class="x" data-rm="${i}" aria-label="削除">×</button></div>`).join('');
+  $('#btn-ocr').disabled = !ocrFiles.length;
+}
+$('#ocr-file').addEventListener('change', e => {
+  const add = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }));
+  ocrFiles.push(...add.map(f => ({ file: f, url: URL.createObjectURL(f), done: false })));
+  renderThumbs(); e.target.value = '';
+});
+$('#ocr-thumbs').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]'); if (!rm) return;
+  const [f] = ocrFiles.splice(+rm.dataset.rm, 1); URL.revokeObjectURL(f.url); renderThumbs();
+});
+$('#ocr-dir').addEventListener('click', e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v) return;
+  ocrDir = v; $$('#ocr-dir button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+});
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (tessLoading) return tessLoading;
+  tessLoading = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    s.onload = () => window.Tesseract ? res() : rej(new Error('no tesseract'));
+    s.onerror = () => { tessLoading = null; rej(new Error('load failed')); };
+    document.head.appendChild(s);
+  });
+  return tessLoading;
+}
+async function prepImage(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+  const w0 = bmp.width, h0 = bmp.height, long = Math.max(w0, h0);
+  const scale = long > 2600 ? 2600 / long : long < 1600 ? 1600 / long : 1;
+  const c = document.createElement('canvas'); c.width = Math.round(w0 * scale); c.height = Math.round(h0 * scale);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height);
+  const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    y = Math.max(0, Math.min(255, (y - 128) * 1.25 + 140)); // light contrast boost
+    d[i] = d[i + 1] = d[i + 2] = y;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+function cleanOCR(t, join) {
+  t = t.replace(/\r/g, '');
+  t = t.replace(/([^\x00-\x7F])[ \t]+(?=[^\x00-\x7F])/g, '$1'); // spaces between Japanese chars
+  t = t.replace(/[ \t]+$/gm, '');
+  if (!join) return t.trim();
+  const out = []; let buf = '';
+  for (const raw of t.split('\n')) {
+    const l = raw.trim();
+    if (!l) { if (buf) { out.push(buf); buf = ''; } continue; }
+    const startsNew = /^[　「『（(【〈《―—]/.test(raw.replace(/^[ \t]+/, '')) || /[」』）)]$/.test(buf);
+    if (buf && startsNew) { out.push(buf); buf = raw.replace(/^[ \t]+/, '').replace(/[ \t]+$/, ''); }
+    else buf += buf ? l : raw.replace(/^[ \t]+/, '').replace(/[ \t]+$/, '');
+  }
+  if (buf) out.push(buf);
+  return out.join('\n').trim();
+}
+$('#btn-ocr').addEventListener('click', async () => {
+  if (!ocrFiles.length) return;
+  const btn = $('#btn-ocr'), bar = $('#ocr-bar'), st = $('#ocr-status');
+  btn.disabled = true; $('#ocr-progress').classList.remove('hidden');
+  const n = ocrFiles.length; let idx = 0; const texts = [];
+  const setP = (p, msg) => { bar.style.width = Math.round(p * 100) + '%'; if (msg) st.textContent = msg; };
+  try {
+    setP(0.02, 'OCRエンジンを準備しています…');
+    await loadTesseract();
+    const lang = ocrDir === 'v' ? 'jpn_vert' : 'jpn';
+    const worker = await Tesseract.createWorker(lang, 1, {
+      logger: m => {
+        if (m.status === 'recognizing text') setP((idx + m.progress) / n, `${idx + 1} / ${n} ページ目を読み取り中… ${Math.round(m.progress * 100)}%`);
+        else if (/loading|initializ/i.test(m.status)) setP(0.04, '辞書データを読み込み中…（初回のみ少し時間がかかります）');
+      }
+    });
+    await worker.setParameters({ tessedit_pageseg_mode: ocrDir === 'v' ? '5' : '3', preserve_interword_spaces: '1' });
+    for (idx = 0; idx < n; idx++) {
+      const canvas = await prepImage(ocrFiles[idx].file);
+      const { data } = await worker.recognize(canvas);
+      texts.push(cleanOCR(data.text || '', $('#ocr-join').checked));
+      ocrFiles[idx].done = true; renderThumbs(); $('#btn-ocr').disabled = true;
+    }
+    await worker.terminate();
+    setP(1, `完了：${n}ページを文字起こししました`);
+    const joined = texts.filter(Boolean).join('\n\n');
+    const prev = $('#imp-text').value.trim();
+    setImportText(prev && importSource === 'ocr' ? prev + '\n\n' + joined : joined, '', 'ocr');
+    toast('文字起こしが完了しました。内容を確認・修正して保存してください', 3500);
+    ocrFiles.forEach(f => URL.revokeObjectURL(f.url)); ocrFiles = []; renderThumbs();
+  } catch (err) {
+    console.error(err);
+    setP(0, '');
+    st.textContent = 'OCRエンジンを読み込めませんでした。インターネット接続を確認してください。（この会話内のプレビュー画面では外部の読み込みが制限されているため使えません。スマホに入れた後に使えます）';
+  } finally { btn.disabled = !ocrFiles.length; }
+});
+
+/* ---- save ---- */
+$('#btn-save').addEventListener('click', async () => {
+  const text = $('#imp-text').value;
+  if (!text.trim()) { switchTab('#imp-tabs', 'paste'); return toast('本文が空です'); }
+  const target = $('#imp-target').value, titleIn = $('#imp-title').value.trim();
+  let chapters = splitChapters(text);
+  if (target === 'new') {
+    const book = { id: uid(), title: titleIn || guessTitle(text), chapters, pos: { ch: 0, ratio: 0 }, bookmarks: [], createdAt: Date.now(), source: importSource };
+    books.push(book); await Store.put(book);
+    resetImport(); closeSheet(); renderLibrary(); openBook(book.id);
+  } else {
+    const b = books.find(x => x.id === target);
+    if (chapters.length === 1 && chapters[0].title === '本文') chapters[0].title = titleIn || `追加分（${b.chapters.length + 1}）`;
+    b.chapters.push(...chapters); await Store.put(b);
+    resetImport(); closeSheet(); renderLibrary(); toast(`「${b.title}」に${chapters.length}章を追加しました`);
+  }
+});
+function resetImport() {
+  $('#imp-text').value = ''; $('#imp-title').value = ''; $('#imp-url').value = '';
+  $('#url-fallback').classList.add('hidden'); $('#ocr-progress').classList.add('hidden'); updateImpStats();
+}
+
+/* ================= Book menu ================= */
+let menuBook = null;
+function openBookMenu(id) {
+  menuBook = books.find(b => b.id === id); if (!menuBook) return;
+  $('#bk-title').value = menuBook.title;
+  $('#bk-meta').textContent = `${menuBook.chapters.length}章 ・ ${charCount(menuBook).toLocaleString()}字 ・ 追加日 ${fmtDate(menuBook.createdAt)}`;
+  const del = $('#bk-delete'); del.classList.remove('armed'); del.textContent = 'この本を削除';
+  openSheet('sheet-book');
+}
+$('#bk-rename').addEventListener('click', async () => {
+  const t = $('#bk-title').value.trim(); if (!t) return;
+  menuBook.title = t; await Store.put(menuBook); renderLibrary(); toast('タイトルを変更しました');
+});
+function download(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+$('#bk-export').addEventListener('click', () => {
+  const b = menuBook;
+  download(`${b.title}.txt`, b.chapters.map(c => `# ${c.title}\n\n${c.text}`).join('\n\n'), 'text/plain;charset=utf-8');
+});
+$('#bk-delete').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = 'もう一度押すと削除します'; return; }
+  await Store.del(menuBook.id); books = books.filter(b => b.id !== menuBook.id);
+  closeSheet(); renderLibrary(); toast('削除しました');
+});
+
+/* ================= Backup ================= */
+$('#btn-backup').addEventListener('click', () => {
+  const d = new Date(); const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  download(`shiori-backup-${stamp}.json`, JSON.stringify({ app: 'shiori', version: 1, books }, null, 1), 'application/json');
+});
+$('#btn-restore').addEventListener('click', () => $('#restore-file').click());
+$('#restore-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text()); const list = Array.isArray(data) ? data : data.books;
+    if (!Array.isArray(list)) throw 0;
+    let n = 0;
+    for (const b of list) {
+      if (!b || !b.id || !Array.isArray(b.chapters)) continue;
+      const i = books.findIndex(x => x.id === b.id); if (i >= 0) books[i] = b; else books.push(b);
+      await Store.put(b); n++;
+    }
+    renderLibrary(); toast(`${n}冊を復元しました`);
+  } catch { toast('バックアップファイルを読み込めませんでした'); }
+  e.target.value = '';
+});
+
+/* ================= Sample ================= */
+const SAMPLE = `第一話　霧の朝
+
+　その町では、霧笛《むてき》が鳴ると誰もが窓を閉める。
+　けれど｜灯台守《とうだいもり》の娘、ミオだけは違った。彼女は霧の朝になると決まって岬へ走り、白い闇の向こうに耳を澄ませるのだ。
+「また行くの？」
+　パン屋のおかみさんが呆れたように声をかける。ミオは振り返らずに手を振った。
+「手紙が届く気がするの。霧の日は、海が近くなるから」
+　おかみさんは肩をすくめた。12年前、父親が沖へ出たまま戻らなかったことを、町の誰もが知っている。
+　岬の先には、錆びた郵便受けがひとつ立っている。灯台が無人になってからも、ミオは毎朝その蓋を開けた。
+　空っぽ。昨日も、一昨日も、その前も。
+
+　——けれど、その朝は違った。
+　郵便受けの底に、潮で波打った封筒が一通、《《確かに》》横たわっていたのだ。
+
+第二話　消印のない封筒
+
+　封筒には切手も消印もなかった。宛名はただ一行、見覚えのある右肩上がりの字で「ミオへ」とだけ書かれている。
+　ミオは震える指で封を切った。
+『元気にしているか。こちらは相変わらず、灯《あかり》を守っている』
+　灯台の灯は、もう三年も前に消えている。自動化の工事が終わり、父の仕事は町から消えたはずだった。
+『おまえが毎朝ここへ来ていることは知っている。霧の向こうから、ちゃんと見えている』
+　ミオは顔を上げた。霧は濃く、三歩先の岩さえ見えない。それなのに、どこかで誰かがこちらを見ている気がした。
+『次の満月の夜、灯台に灯をともしてくれ。それが合図だ』
+　手紙はそこで終わっていた。
+　満月まで、あと七日。
+
+第三話　満月の灯
+
+　七日間、ミオは灯台の鍵を探し回った。役場の倉庫、父の古い作業着のポケット、台所の缶の底。
+　鍵は、ずっと首から下げていたロケットの中にあった。幼い頃に父がくれたもので、開くと小さな真鍮《しんちゅう》の鍵が光っていた。
+「最初から、渡してくれていたんだね」
+　満月の夜、ミオは螺旋《らせん》階段を百二十八段のぼった。古いランプに油を注ぎ、マッチを擦る。
+　ぽう、と橙色の光が生まれ、レンズに抱かれて海へ伸びていく。
+　霧が、ゆっくりと割れた。
+　月明かりの海の上に、一艘《いっそう》の小舟が浮かんでいる。舳先《へさき》に立つ人影が、大きく手を振った。
+　ミオは声にならない声で、何度も父を呼んだ!!`;
+
+/* ================= Boot ================= */
+(async function boot() {
+  await Store.open();
+  applySettings(false);
+  books = await Store.all();
+  if (!books.length && !ls.get('shiori-seeded', false)) {
+    const sample = { id: 'sample', title: '灯台守の手紙（サンプル）', chapters: splitChapters(SAMPLE), pos: { ch: 0, ratio: 0 }, bookmarks: [], createdAt: Date.now(), source: 'sample' };
+    books.push(sample); await Store.put(sample); ls.set('shiori-seeded', true);
+  }
+  renderLibrary();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+})();
+</script>
+</body>
+</html>
