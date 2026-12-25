@@ -15,10 +15,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&display=swap">
 <style>
+@font-face{
+  font-family:"Saitamaar";
+  src:url("./fonts/Saitamaar-Regular.woff2") format("woff2");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
 :root{
   --fs:19px; --lh:1.9;
   --serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho",serif;
   --sans:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
+  --aa-font:"Saitamaar","MS PGothic","ＭＳ Ｐゴシック","IPAMonaPGothic","Mona",sans-serif;
   --radius:14px;
   --ease:cubic-bezier(.2,.8,.2,1);
 }
@@ -94,6 +102,24 @@ body[data-theme="yoru"]{color-scheme:dark}
 #view-reader.vertical .ch-head{margin:0 0 0 2.2em}
 #view-reader.vertical .ch-end{margin:0 3em 0 2em;padding:16px 8px;border-right:1px solid var(--line)}
 #view-reader.vertical .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
+/* AA (Yaruo thread) mode */
+.badge-aa{display:inline-block;font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:5px;background:var(--chip);color:var(--ink);border:1px solid var(--line);vertical-align:1px;margin-right:6px}
+.cover.aa-cover span{font-family:var(--sans);font-weight:500;letter-spacing:.04em}
+textarea.inp.aa-inp{font-family:var(--aa-font);font-size:12px;line-height:14px;white-space:pre;overflow-x:auto}
+#view-reader.aa-mode #reader-content{max-width:780px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 58px) 10px calc(env(safe-area-inset-bottom) + 88px);font-family:var(--aa-font);font-size:16px;line-height:18px}
+#view-reader.aa-mode .ch-head{font-family:var(--serif);padding:0 6px;margin:0 0 1.4em}
+#view-reader.aa-mode .ch-head h2{font-size:20px}
+.aa-post{padding:12px 2px;border-bottom:1px dashed var(--line);position:relative}
+.aa-post:last-of-type{border-bottom:0}
+.aa-post.flash{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px;transition:background .6s}
+.aa-head{font-family:var(--sans);font-size:11px;color:var(--muted);margin:0 2px 6px;line-height:1.4;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.aa-head .res-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aa-head b{color:var(--ink);font-weight:500}
+.aa-zoom-btn{font-family:var(--sans);font-size:11px;color:var(--muted);background:var(--chip);border:1px solid var(--line);padding:2px 8px;border-radius:999px;flex:none}
+.aa-fit{width:100%;overflow:hidden;position:relative}
+.aa-fit.raw{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.aa-pre{margin:0;padding:0;display:inline-block;width:max-content;max-width:none;font-family:var(--aa-font);font-size:16px;line-height:18px;letter-spacing:0;word-spacing:0;font-kerning:none;font-variant-ligatures:none;white-space:pre;tab-size:4;-webkit-text-size-adjust:100%;text-size-adjust:100%;transform-origin:top left;color:var(--ink)}
+.aa-anc{color:var(--accent);text-decoration:none}
 
 /* overlays */
 .bar{position:absolute;left:0;right:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);transition:transform .3s var(--ease),opacity .3s var(--ease);font-family:var(--sans)}
@@ -244,9 +270,16 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
 <div class="sheet" id="sheet-import" role="dialog" aria-label="取り込み">
   <div class="sheet-head"><h3>物語を取り込む</h3><button class="icon-btn" data-close aria-label="閉じる">✕</button></div>
   <div class="sheet-body">
+    <div class="set-row" style="padding:2px 0 10px">
+      <span class="k" style="font-size:13px">作品タイプ</span>
+      <div class="seg" id="imp-mode">
+        <button type="button" data-v="novel" class="on">小説</button>
+        <button type="button" data-v="aa">AA・やる夫スレ</button>
+      </div>
+    </div>
     <div class="tabs" id="imp-tabs">
       <button data-tab="paste" class="on">貼り付け</button>
-      <button data-tab="file">ファイル</button>
+      <button data-tab="file">ファイル・HTML</button>
       <button data-tab="url">URL</button>
       <button data-tab="ocr">画像から</button>
     </div>
@@ -257,17 +290,18 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
           <span class="lab" style="margin:0">本文</span>
           <button class="btn" id="btn-clip" style="padding:6px 12px;font-size:12px">クリップボードから貼り付け</button>
         </div>
-        <textarea class="inp" id="imp-text" placeholder="ここに本文を貼り付けます。&#10;&#10;「第1話」「# 見出し」「プロローグ」などの行で自動的に章に分かれます。&#10;ルビは ｜漢字《かんじ》、傍点は 《《ここ》》 の形式に対応しています。"></textarea>
+        <textarea class="inp" id="imp-text" placeholder="ここに本文やAAを貼り付けます（AAが含まれる場合は自動で「AA・やる夫スレ」に切り替わります）。&#10;&#10;小説：「第1話」「# 見出し」などの行で章分け、ルビ ｜漢字《かんじ》 に対応。&#10;AA：半角・全角スペースを崩さず保持し、スマホ幅に合わせて自動表示します。"></textarea>
         <div class="book-meta" id="imp-stats"></div>
       </div>
     </div>
 
     <div data-pane="file" class="hidden">
       <label class="drop" for="imp-file">
-        <strong>テキストファイルを選ぶ</strong>
-        .txt / .md / .html（UTF-8・Shift_JIS 対応）<br>複数選ぶと、ファイル名順に章として並べます
+        <strong>保存したHTML・テキストを選ぶ</strong>
+        .html / .mhtml / .txt / .md / .mlt / .ast / .dat<br>（UTF-8・Shift_JIS・EUC-JP 自動判別／複数選択で話順に結合）
       </label>
-      <input type="file" id="imp-file" class="hidden" multiple accept=".txt,.md,.markdown,.html,.htm,text/plain,text/html,text/markdown">
+      <input type="file" id="imp-file" class="hidden" multiple accept=".txt,.md,.markdown,.html,.htm,.mhtml,.mht,.mlt,.ast,.dat,text/plain,text/html,text/markdown,multipart/related,message/rfc822">
+      <div class="note"><b>やる夫スレのHTML保存のコツ：</b><br>・<b>Android（Chrome）</b>：メニュー「︙」→ ダウンロードボタン（.mhtml）<br>・<b>iPhone（Safari）</b>：共有 →「ファイルに保存」（種類：ページソース / .html）<br>保存したファイルを複数まとめて選ぶと、1ファイル＝1話として順番に本棚へ収まります。</div>
     </div>
 
     <div data-pane="url" class="hidden">
@@ -277,7 +311,7 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
       </div>
       <button class="btn primary block" id="btn-url">読み込む</button>
       <div id="url-fallback" class="hidden"></div>
-      <div class="note">テキストファイルのURLや、外部読み込みを許可しているページなら直接取り込めます。Geminiの共有リンクなど、多くのサイトはブラウザからの直接読み込みを制限しているため、その場合はコピー＆貼り付けの手順を案内します。</div>
+      <div class="note">テキストファイルのURLや、外部読み込みを許可しているページなら直接取り込めます。まとめサイトや掲示板など直接読み込めないページは、ブラウザの「HTML保存」またはコピー＆貼り付けをご利用ください。</div>
     </div>
 
     <div data-pane="ocr" class="hidden">
@@ -328,10 +362,11 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
 <div class="sheet" id="sheet-settings" role="dialog" aria-label="表示設定">
   <div class="sheet-head"><h3>表示設定</h3><button class="icon-btn" data-close aria-label="閉じる">✕</button></div>
   <div class="sheet-body">
-    <div class="set-row"><span class="k">組み方</span><div class="seg" id="set-dir"><button data-v="vertical">縦書き</button><button data-v="horizontal">横書き</button></div></div>
-    <div class="set-row"><span class="k">書体</span><div class="seg" id="set-font"><button data-v="mincho">明朝</button><button data-v="gothic">ゴシック</button></div></div>
-    <div class="set-row"><span class="k">文字サイズ <small id="v-size" style="color:var(--muted)"></small></span><input type="range" id="set-size" min="14" max="30" step="1"></div>
-    <div class="set-row"><span class="k">行間 <small id="v-lh" style="color:var(--muted)"></small></span><input type="range" id="set-lh" min="1.4" max="2.6" step="0.1"></div>
+    <div class="set-row" data-novel-only><span class="k">組み方（小説）</span><div class="seg" id="set-dir"><button data-v="vertical">縦書き</button><button data-v="horizontal">横書き</button></div></div>
+    <div class="set-row" data-novel-only><span class="k">書体（小説）</span><div class="seg" id="set-font"><button data-v="mincho">明朝</button><button data-v="gothic">ゴシック</button></div></div>
+    <div class="set-row" data-novel-only><span class="k">文字サイズ <small id="v-size" style="color:var(--muted)"></small></span><input type="range" id="set-size" min="14" max="30" step="1"></div>
+    <div class="set-row" data-novel-only><span class="k">行間 <small id="v-lh" style="color:var(--muted)"></small></span><input type="range" id="set-lh" min="1.4" max="2.6" step="0.1"></div>
+    <div class="set-row hidden" data-aa-only><span class="k">幅広AAを画面幅に自動縮小<small style="display:block;font-size:11px;color:var(--muted)">オフにすると原寸で横スクロールします</small></span><label class="check" style="margin:0"><input type="checkbox" id="set-aafit"></label></div>
     <div class="set-row"><span class="k">背景</span>
       <div class="swatches" id="set-theme">
         <button class="sw" data-v="shiro" style="background:#fbfaf7;color:#222" aria-label="白">白</button>
@@ -351,6 +386,13 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
     <div class="field">
       <label for="bk-title">タイトル</label>
       <div class="row"><input class="inp" id="bk-title" style="flex:1"><button class="btn" id="bk-rename">変更</button></div>
+    </div>
+    <div class="set-row" style="padding:4px 0 14px;margin-bottom:10px">
+      <span class="k" style="font-size:13px">作品タイプ</span>
+      <div class="seg" id="bk-mode">
+        <button type="button" data-v="novel">小説</button>
+        <button type="button" data-v="aa">AA・やる夫スレ</button>
+      </div>
     </div>
     <div class="book-meta" id="bk-meta" style="margin-bottom:14px"></div>
     <div class="row" style="flex-direction:column;align-items:stretch">
@@ -397,11 +439,18 @@ const ls = {
 };
 
 /* ================= Settings ================= */
-const DEFAULTS = { dir: 'vertical', size: 19, lh: 1.9, font: 'mincho', theme: 'kinari', tap: true };
+const DEFAULTS = { dir: 'vertical', size: 19, lh: 1.9, font: 'mincho', theme: 'kinari', tap: true, aaFit: true };
 const S = Object.assign({}, DEFAULTS, ls.get('shiori-settings', {}));
 const reader = $('#view-reader');
 const scroller = $('#reader-scroll');
 const THEME_COLORS = { shiro: '#fbfaf7', kinari: '#f3ede1', sepia: '#e6d8bd', yoru: '#141517' };
+
+/* ================= App state ================= */
+let books = [];
+const state = { book: null, ch: 0 };
+let saveTimer = null;
+const isAA = (b = state.book) => b?.mode === 'aa';
+const isV = () => !isAA() && S.dir === 'vertical';
 
 function applySettings(keepPos = true) {
   const r = keepPos && state.book ? getRatio() : null;
@@ -409,24 +458,48 @@ function applySettings(keepPos = true) {
   document.documentElement.style.setProperty('--fs', S.size + 'px');
   document.documentElement.style.setProperty('--lh', S.lh);
   document.body.classList.toggle('gothic', S.font === 'gothic');
-  reader.classList.toggle('vertical', S.dir === 'vertical');
+  reader.classList.toggle('aa-mode', isAA());
+  reader.classList.toggle('vertical', isV());
   $('meta[name=theme-color]').setAttribute('content', THEME_COLORS[S.theme]);
-  // reflect controls
+  $$('[data-novel-only]').forEach(el => el.classList.toggle('hidden', isAA()));
+  $$('[data-aa-only]').forEach(el => el.classList.toggle('hidden', !isAA()));
   $$('#set-dir button').forEach(b => b.classList.toggle('on', b.dataset.v === S.dir));
   $$('#set-font button').forEach(b => b.classList.toggle('on', b.dataset.v === S.font));
   $$('#set-theme .sw').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
   $('#set-size').value = S.size; $('#v-size').textContent = S.size + 'px';
   $('#set-lh').value = S.lh; $('#v-lh').textContent = Number(S.lh).toFixed(1);
   $('#set-tap').checked = S.tap;
-  if (r != null) requestAnimationFrame(() => { setRatio(r); updateProgressUI(); });
+  $('#set-aafit').checked = S.aaFit !== false;
+  if (r != null) requestAnimationFrame(() => { if (isAA()) fitAABlocks(false); setRatio(r); updateProgressUI(); });
 }
 function saveSettings() { ls.set('shiori-settings', S); applySettings(); }
 
-/* ================= Text processing ================= */
+/* ================= Text & AA processing ================= */
 const CH_RE = /^\s*(?:#{1,3}\s*(.+)|((?:第[0-9０-９一二三四五六七八九十百千〇零]+[話章部幕節回編]|プロローグ|エピローグ|序章|終章|幕間|間章|番外編|あとがき)(?:[\s　:：・\-－—―].*)?))\s*$/;
+const AA_CH_RE = /^(?:#{1,3}\s+(.+?)|\[AA\]\[(.+?)\])\s*$/;
+const AA_SEP = '────────';
+const AA_SEP_RE = /^(?:\[SPLIT\]|[-─━═]{6,})\s*$/;
+const RES_RE = /^(\d{1,5})\s*[：:]\s*(.*(?:\d{2,4}\/\d{1,2}\/\d{1,2}|ID:\S+|名無|やる夫|\d{2}:\d{2}).*)$/;
 
 function normalize(t) { return t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' '); }
 function trimBlank(t) { return t.replace(/^\s*\n/, '').replace(/\n\s*$/, ''); }
+function trimBlankLines(t) { return t.replace(/^(?:[ \t\u3000]*\n)+/, '').replace(/(?:\n[ \t\u3000]*)+$/, ''); }
+
+function detectAA(t) {
+  if (!t) return false;
+  const s = t.slice(0, 40000);
+  if (/^\[SPLIT\]\s*$/m.test(s) || /^\[AA\]\[.+?\]\s*$/m.test(s)) return true;
+  const lines = s.split(/\r?\n/);
+  let spaceLines = 0, artLines = 0, resLines = 0;
+  for (let i = 0; i < lines.length && i < 600; i++) {
+    const l = lines[i];
+    if (RES_RE.test(l)) resLines++;
+    if (/(?:　 | 　|   |\u00a0 )/.test(l)) spaceLines++;
+    if (/[／＼￣￣＿＿ヽﾉ丿彡⌒∧∨┌┐└┘├┤┬┴┼━┃]/.test(l) && /[ 　\u00a0]{2,}/.test(l)) artLines++;
+  }
+  return (spaceLines >= 3 && artLines >= 3) || (resLines >= 2 && artLines >= 2);
+}
+
 function chunkText(t, size) {
   const out = []; let i = 0;
   while (i < t.length) {
@@ -436,7 +509,8 @@ function chunkText(t, size) {
   }
   return out;
 }
-function splitChapters(text) {
+function splitChapters(text, mode = 'novel') {
+  if (mode === 'aa') return splitAAChapters(text);
   const lines = normalize(text).split('\n');
   const chs = []; let cur = { title: '', lines: [] };
   for (const line of lines) {
@@ -456,6 +530,65 @@ function splitChapters(text) {
   });
   return res.length ? res : [{ title: '本文', text: '' }];
 }
+
+function splitAAPosts(text) {
+  const lines = normalize(text).split('\n');
+  const hasExplicit = lines.some(l => AA_SEP_RE.test(l) || RES_RE.test(l));
+  const posts = [];
+  let cur = { no: '', head: '', lines: [] };
+  let blanks = 0;
+  const flush = () => {
+    const body = trimBlankLines(cur.lines.join('\n'));
+    if (cur.head || body) posts.push({ no: cur.no, head: cur.head, body });
+    cur = { no: '', head: '', lines: [] }; blanks = 0;
+  };
+  for (const line of lines) {
+    if (AA_SEP_RE.test(line)) { flush(); continue; }
+    const rm = line.match(RES_RE);
+    if (rm) { flush(); cur.no = rm[1]; cur.head = line.trim(); continue; }
+    if (!hasExplicit && /^[ \t\u3000]*$/.test(line)) {
+      blanks++;
+      if (blanks >= 2 && cur.lines.some(x => !/^[ \t\u3000]*$/.test(x))) { flush(); continue; }
+    } else {
+      blanks = 0;
+    }
+    cur.lines.push(line);
+  }
+  flush();
+  return posts.length ? posts : [{ no: '', head: '', body: '' }];
+}
+
+function postsToText(posts) {
+  return posts.map(p => (p.head ? p.head + '\n' + p.body : p.body)).join('\n' + AA_SEP + '\n');
+}
+
+function splitAAChapters(text) {
+  const lines = normalize(text).split('\n');
+  const chs = []; let cur = { title: '', lines: [] };
+  for (const line of lines) {
+    const m = line.length <= 80 ? line.match(AA_CH_RE) : null;
+    if (m) {
+      if (cur.title || cur.lines.some(l => l.trim())) chs.push(cur);
+      cur = { title: (m[1] || m[2]).trim(), lines: [] };
+    } else cur.lines.push(line);
+  }
+  if (cur.title || cur.lines.some(l => l.trim())) chs.push(cur);
+  const res = [];
+  chs.forEach((c, idx) => {
+    const title = c.title || (chs.length === 1 ? '本編' : `パート ${idx + 1}`);
+    const body = trimBlankLines(c.lines.join('\n'));
+    const posts = splitAAPosts(body);
+    if (posts.length <= 160) res.push({ title, text: body });
+    else {
+      for (let i = 0; i < posts.length; i += 120) {
+        const part = posts.slice(i, i + 120);
+        res.push({ title: `${title}（${Math.floor(i / 120) + 1}）`, text: postsToText(part) });
+      }
+    }
+  });
+  return res.length ? res : [{ title: '本編', text: '' }];
+}
+
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function inline(s) {
   s = esc(s);
@@ -466,7 +599,11 @@ function inline(s) {
   s = s.replace(/(!!|!\?|\?!|\?\?)/g, '<span class="tcy">$1</span>');
   return s;
 }
+function aaInline(s) {
+  return esc(s).replace(/&gt;&gt;(\d{1,5})/g, '<a href="#res-$1" class="aa-anc" data-anc="$1">&gt;&gt;$1</a>');
+}
 function chapterHTML(ch, idx, total) {
+  if (isAA()) return aaChapterHTML(ch, idx, total);
   const paras = ch.text.split('\n').map(l => {
     if (!l.trim()) return '<p class="blank"></p>';
     const ni = /^[　「『（(【〈《―—…・\s]/.test(l) ? ' class="ni"' : '';
@@ -475,11 +612,70 @@ function chapterHTML(ch, idx, total) {
   const end = idx < total - 1 ? '次の章へ' : '— 了 —';
   return `<header class="ch-head"><span class="ch-no">${idx + 1} / ${total}</span><h2>${inline(ch.title)}</h2></header>${paras}<div class="ch-end" data-next>${end}</div>`;
 }
-function guessTitle(t) {
-  const line = normalize(t).split('\n').map(s => s.trim()).find(s => s && !CH_RE.test(s));
-  return line ? line.replace(/^#+\s*/, '').slice(0, 30) : '無題';
+function aaChapterHTML(ch, idx, total) {
+  const posts = splitAAPosts(ch.text);
+  const items = posts.map(p => {
+    const idAttr = p.no ? ` id="res-${esc(p.no)}" data-res="${esc(p.no)}"` : '';
+    return `<section class="aa-post"${idAttr}>
+      <div class="aa-head"><span class="res-meta">${p.head ? esc(p.head) : ''}</span><button type="button" class="aa-zoom-btn hidden" data-aazoom>原寸で見る</button></div>
+      <div class="aa-fit"><pre class="aa-pre">${aaInline(p.body)}</pre></div>
+    </section>`;
+  }).join('');
+  const end = idx < total - 1 ? '次の話へ' : '— 了 —';
+  return `<header class="ch-head"><span class="ch-no">${idx + 1} / ${total}</span><h2>${esc(ch.title)}</h2></header>${items}<div class="ch-end" data-next>${end}</div>`;
+}
+
+function fitAABlocks(keepRatio = false) {
+  if (!isAA()) return;
+  const prevR = keepRatio ? getRatio() : null;
+  const autoFit = S.aaFit !== false;
+  $$('#reader-content .aa-fit').forEach(fit => {
+    const pre = fit.querySelector('.aa-pre');
+    if (!pre) return;
+    const btn = fit.closest('.aa-post')?.querySelector('.aa-zoom-btn');
+    const head = fit.closest('.aa-post')?.querySelector('.aa-head');
+    const hasMeta = !!head?.querySelector('.res-meta')?.textContent;
+    const userRaw = fit.dataset.userRaw === '1';
+    pre.style.transform = '';
+    fit.style.height = '';
+    if (!autoFit) {
+      fit.classList.add('raw');
+      if (btn) btn.classList.add('hidden');
+      if (head) head.style.display = hasMeta ? 'flex' : 'none';
+      return;
+    }
+    const avail = fit.clientWidth;
+    const natW = pre.offsetWidth;
+    const natH = pre.offsetHeight;
+    const needsShrink = avail > 0 && natW > avail + 1;
+    const sc = needsShrink ? avail / natW : 1;
+    const showZoom = needsShrink && sc < 0.82;
+    if (btn) {
+      btn.classList.toggle('hidden', !showZoom);
+      btn.textContent = userRaw ? '幅に合わせる' : '原寸で見る';
+    }
+    if (head) head.style.display = (hasMeta || showZoom) ? 'flex' : 'none';
+    if (userRaw) {
+      fit.classList.add('raw');
+    } else {
+      fit.classList.remove('raw');
+      if (needsShrink) {
+        pre.style.transform = `scale(${sc.toFixed(4)})`;
+        fit.style.height = Math.ceil(natH * sc) + 'px';
+      }
+    }
+  });
+  if (prevR != null) setRatio(prevR);
+}
+
+function guessTitle(t, mode = 'novel') {
+  const lines = normalize(t).split('\n').map(s => s.trim()).filter(Boolean);
+  const re = mode === 'aa' ? AA_CH_RE : CH_RE;
+  const line = lines.find(s => !re.test(s) && !AA_SEP_RE.test(s) && !RES_RE.test(s) && /[ぁ-んァ-ヶ一-龠々A-Za-z0-9]{2,}/.test(s)) || lines[0];
+  return line ? line.replace(/^(?:#+\s*|\[AA\]\[|\]$)/g, '').slice(0, 36) : '無題';
 }
 function charCount(b) { return b.chapters.reduce((n, c) => n + c.text.replace(/\s/g, '').length, 0); }
+function postCount(b) { return b.chapters.reduce((n, c) => n + splitAAPosts(c.text).length, 0); }
 
 function htmlToText(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -509,10 +705,173 @@ function htmlToText(html) {
   return { text: out, title: (doc.title || '').trim() };
 }
 
-/* ================= App state ================= */
-let books = [];
-const state = { book: null, ch: 0 };
-let saveTimer = null;
+/* W3C-whitespace-faithful HTML -> AA extractor for Matome blogs & BBS logs */
+function htmlToAA(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const titleEl = doc.querySelector('h1.article-title, h2.article-title, .article-title a, .entry-title, .entry_header h2, h1.thread-title, #thread-title');
+  const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content');
+  const rawTitle = (titleEl?.textContent || ogTitle || doc.title || '').replace(/\s+/g, ' ').trim();
+
+  doc.querySelectorAll([
+    'script','style','noscript','svg','iframe','form','button','input','select','nav','footer','aside',
+    '#comment-list','#comments','.comment-area','.comments-area','.article-comment','#trackback',
+    '.article-footer','.article-social-btn','.sns-buttons','.share-buttons','.relate_dl','.related-articles',
+    '.popular-articles','.pager','.pagination','.breadcrumb','[hidden]','[style*="display:none"]','[style*="display: none"]'
+  ].join(',')).forEach(n => n.remove());
+
+  const artBodies = doc.querySelectorAll('.article-body');
+  const root = (artBodies.length === 1 ? artBodies[0] : null)
+    || doc.querySelector('#thread-body, dl.thread, .thread, .entry-content, .entry_body, .mainEntryBody, .post-body, .article_body, article, main')
+    || doc.body;
+
+  const hasPostDOM = !!root?.querySelector('dd, .t_b, .res, .post-content, .message, pre');
+  const BLOCK = /^(P|DIV|H[1-6]|LI|SECTION|ARTICLE|BLOCKQUOTE|PRE|TR|UL|OL|TABLE|DL|DT|DD|HEADER|MAIN)$/;
+  const isPostHead = el => el.tagName === 'DT' || el.matches?.('.t_h, .res-header, .post-header, .meta');
+  const isPostBody = el => el.tagName === 'DD' || el.matches?.('.t_b, .res-body, .post-content, .message');
+  const isPostCard = el => el.matches?.('.res, article.post, div.post');
+  const isPreStyle = el => el.tagName === 'PRE' || /white-space\s*:\s*pre/i.test(el.getAttribute('style') || '');
+
+  let buf = '';
+  let lineStart = true;
+  const trimLineEndAscii = () => { buf = buf.replace(/ +$/, ''); };
+  const nl = () => { trimLineEndAscii(); if (!buf.endsWith('\n')) buf += '\n'; lineStart = true; };
+  const sep = () => {
+    trimLineEndAscii();
+    buf = buf.replace(/(?:\n[ \t]*)*$/, '');
+    if (!buf) { lineStart = true; return; }
+    if (!buf.endsWith('\n' + AA_SEP) && buf !== AA_SEP) buf += '\n' + AA_SEP;
+    buf += '\n';
+    lineStart = true;
+  };
+
+  (function walk(n, inPre) {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) {
+        let v = c.nodeValue;
+        if (inPre) {
+          v = v.replace(/\r\n?/g, '\n');
+          if (v) { buf += v; lineStart = v.endsWith('\n'); }
+        } else {
+          // Collapse ASCII whitespace only (\u0020 \t \r \n), preserving \u00a0 (&nbsp;) and \u3000 (　)
+          v = v.replace(/[ \t\r\n]+/g, ' ');
+          if (lineStart) v = v.replace(/^ +/, '');
+          if (v) { buf += v; lineStart = false; }
+        }
+        continue;
+      }
+      if (c.nodeType !== 1) continue;
+      const tag = c.tagName;
+      if (tag === 'BR') { trimLineEndAscii(); buf += '\n'; lineStart = true; continue; }
+      if (tag === 'HR') { sep(); continue; }
+      if (isPostHead(c)) { sep(); walk(c, inPre || isPreStyle(c)); nl(); continue; }
+      if (isPostBody(c)) { if (!lineStart) nl(); walk(c, inPre || isPreStyle(c)); sep(); continue; }
+      if (isPostCard(c)) { sep(); walk(c, inPre || isPreStyle(c)); sep(); continue; }
+      const preNow = inPre || isPreStyle(c);
+      const block = BLOCK.test(tag);
+      if (block && !lineStart) nl();
+      walk(c, preNow);
+      if (block && !lineStart) nl();
+    }
+  })(root || doc, false);
+
+  trimLineEndAscii();
+  let text = buf.replace(/\u00a0/g, ' ');
+  text = trimBlankLines(text).replace(new RegExp(`(?:\\n${AA_SEP}\\n){2,}`, 'g'), `\n${AA_SEP}\n`);
+  text = text.replace(new RegExp(`^${AA_SEP}\\n|\\n${AA_SEP}$`, 'g'), '');
+  return { text, title: rawTitle, isAA: hasPostDOM || detectAA(text) };
+}
+
+/* MHTML (.mhtml / .mht saved from Android Chrome) -> HTML bytes unpacker */
+function unpackMHTML(buf) {
+  const raw = new TextDecoder('latin1').decode(buf);
+  const bm = raw.match(/boundary=(?:"([^"]+)"|([^\s;]+))/i);
+  const parts = bm ? raw.split('--' + (bm[1] || bm[2])) : [raw];
+  for (const part of parts) {
+    const splitIdx = part.search(/\r?\n\r?\n/);
+    if (splitIdx < 0) continue;
+    const head = part.slice(0, splitIdx);
+    if (!/Content-Type\s*:\s*text\/html/i.test(head)) continue;
+    let body = part.slice(splitIdx).replace(/^\r?\n\r?\n/, '').replace(/\r?\n$/, '');
+    const enc = (head.match(/Content-Transfer-Encoding\s*:\s*([^\s;]+)/i)?.[1] || '').toLowerCase();
+    const cs = head.match(/charset=(?:"([^"]+)"|([^\s;]+))/i);
+    const hintCharset = (cs?.[1] || cs?.[2] || '').toLowerCase();
+    let bytes;
+    if (enc === 'quoted-printable') {
+      body = body.replace(/=\r?\n/g, '');
+      const arr = [];
+      for (let i = 0; i < body.length; i++) {
+        if (body[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(body.slice(i + 1, i + 3))) {
+          arr.push(parseInt(body.slice(i + 1, i + 3), 16)); i += 2;
+        } else arr.push(body.charCodeAt(i) & 0xff);
+      }
+      bytes = new Uint8Array(arr);
+    } else if (enc === 'base64') {
+      const bin = atob(body.replace(/\s+/g, ''));
+      bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    } else {
+      bytes = Uint8Array.from(body, c => c.charCodeAt(0) & 0xff);
+    }
+    return decodeBuffer(bytes.buffer, hintCharset);
+  }
+  return null;
+}
+
+/* Smart UTF-8 / Shift_JIS / EUC-JP buffer decoder */
+function decodeBuffer(buf, hintCharset = '') {
+  const u8 = new Uint8Array(buf);
+  if (u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return new TextDecoder('utf-8').decode(buf);
+  if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+  if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
+
+  const headAscii = new TextDecoder('latin1').decode(u8.subarray(0, 4096));
+  const metaCs = (hintCharset || headAscii.match(/charset=["']?\s*([A-Za-z0-9_\-]+)/i)?.[1] || '').toLowerCase();
+  const mapCs = cs => {
+    if (/euc[_-]?jp/.test(cs)) return 'euc-jp';
+    if (/shift[_-]?jis|x-sjis|windows-31j|cp932|sjis/.test(cs)) return 'shift_jis';
+    if (/iso-2022-jp/.test(cs)) return 'iso-2022-jp';
+    if (/utf-?8/.test(cs)) return 'utf-8';
+    return '';
+  };
+  const declared = mapCs(metaCs);
+  if (declared && declared !== 'utf-8') {
+    try { return new TextDecoder(declared).decode(buf); } catch {}
+  }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch {}
+  // Distinguish Shift_JIS vs EUC-JP (Shitaraba uses EUC-JP, MLT/2ch uses Shift_JIS)
+  const scoreJP = s => {
+    let sc = 0;
+    for (let i = 0; i < s.length && i < 12000; i++) {
+      const c = s.charCodeAt(i);
+      if (c === 0xFFFD) sc -= 20;
+      else if ((c >= 0x3041 && c <= 0x3093) || c === 0x3000) sc += 3;
+      else if (c >= 0x30A1 && c <= 0x30F6) sc += 2;
+      else if (c >= 0xFF61 && c <= 0xFF9F) sc -= 2; // halfwidth katakana mojibake penalty
+    }
+    return sc;
+  };
+  let sj = '', eu = '';
+  try { sj = new TextDecoder('shift_jis').decode(buf); } catch {}
+  try { eu = new TextDecoder('euc-jp').decode(buf); } catch {}
+  return scoreJP(eu) > scoreJP(sj) ? eu : sj;
+}
+
+/* Convert 2ch / Shitaraba .dat lines (Name<>Mail<>Date ID<>Body<>Title) */
+function parseDat(text) {
+  const lines = text.split(/\r?\n/).filter(Boolean);
+  if (!lines.length || !/^[^<>\n]*<>[^<>\n]*<>[^<>\n]+<>/.test(lines[0])) return null;
+  let threadTitle = '';
+  const posts = lines.map((l, idx) => {
+    const p = l.split('<>');
+    if (p.length < 4) return null;
+    if (idx === 0 && p[4]) threadTitle = p[4].trim();
+    const name = p[0].replace(/<\/?b>/gi, '').trim() || '名無し';
+    const meta = p[2].trim();
+    const bodyHtml = `<div class="t_b">${p[3]}</div>`;
+    const body = htmlToAA(bodyHtml).text;
+    return `${idx + 1} ：${name}：${meta}\n${body}`;
+  }).filter(Boolean);
+  return { text: posts.join('\n' + AA_SEP + '\n'), title: threadTitle };
+}
 
 function toast(msg, ms = 2200) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
@@ -550,15 +909,19 @@ function renderLibrary() {
   const list = $('#book-list');
   books.sort((a, b) => (b.lastReadAt || b.createdAt) - (a.lastReadAt || a.createdAt));
   if (!books.length) {
-    list.innerHTML = `<div class="empty"><strong>本棚はまだ空です</strong>下の「取り込む」から、小説を追加しましょう。</div>`;
+    list.innerHTML = `<div class="empty"><strong>本棚はまだ空です</strong>下の「取り込む」から、小説やAAを追加しましょう。</div>`;
   } else {
     list.innerHTML = books.map(b => {
       const p = Math.round(bookProgress(b) * 100);
+      const aa = isAA(b);
+      const metaUnit = aa
+        ? `<span class="badge-aa">AA</span>${b.chapters.length}話 ・ ${postCount(b).toLocaleString()}枠`
+        : `${b.chapters.length}章 ・ ${charCount(b).toLocaleString()}字`;
       return `<div class="book" data-id="${b.id}" role="button" tabindex="0">
-        <div class="cover" style="background:${coverColor(b.title)}"><span>${esc(b.title)}</span></div>
+        <div class="cover ${aa ? 'aa-cover' : ''}" style="background:${coverColor(b.title)}"><span>${esc(b.title)}</span></div>
         <div class="book-info">
           <div><h2 class="book-title">${esc(b.title)}</h2>
-          <div class="book-meta">${b.chapters.length}章 ・ ${charCount(b).toLocaleString()}字${b.lastReadAt ? ' ・ ' + fmtDate(b.lastReadAt) : ''}</div></div>
+          <div class="book-meta">${metaUnit}${b.lastReadAt ? ' ・ ' + fmtDate(b.lastReadAt) : ''}</div></div>
           <div><div class="book-meta">${p ? `${p}% 読了` : '未読'}</div><div class="progress"><i style="width:${p}%"></i></div></div>
         </div>
         <button class="icon-btn book-more" data-more="${b.id}" aria-label="本の操作">
@@ -576,7 +939,6 @@ $('#book-list').addEventListener('click', e => {
 });
 
 /* ================= Reader ================= */
-const isV = () => S.dir === 'vertical';
 function maxScroll() { return isV() ? scroller.scrollWidth - scroller.clientWidth : scroller.scrollHeight - scroller.clientHeight; }
 function curScroll() { return isV() ? Math.abs(scroller.scrollLeft) : scroller.scrollTop; }
 function getRatio() { const m = maxScroll(); return m <= 0 ? 0 : Math.min(1, curScroll() / m); }
@@ -585,6 +947,7 @@ function setRatio(r) { const m = maxScroll(); if (isV()) scroller.scrollLeft = -
 function openBook(id) {
   const b = books.find(x => x.id === id); if (!b) return;
   state.book = b;
+  applySettings(false);
   $('#view-library').classList.remove('active'); reader.classList.add('active');
   $('#rd-book').textContent = b.title;
   openChapter(b.pos?.ch || 0, b.pos?.ratio || 0);
@@ -597,12 +960,20 @@ function openChapter(i, ratio = 0) {
   $('#reader-content').innerHTML = chapterHTML(b.chapters[i], i, b.chapters.length);
   $('#rd-chapter').textContent = b.chapters[i].title;
   scroller.scrollLeft = 0; scroller.scrollTop = 0;
-  requestAnimationFrame(() => { setRatio(ratio); updateProgressUI(); savePos(); });
+  requestAnimationFrame(() => {
+    if (isAA()) {
+      fitAABlocks(false);
+      if (document.fonts?.load) {
+        document.fonts.load('16px "Saitamaar"').then(() => { if (isAA()) fitAABlocks(true); }).catch(() => {});
+      }
+    }
+    setRatio(ratio); updateProgressUI(); savePos();
+  });
 }
 function closeReader() {
   savePos(true);
-  reader.classList.remove('active', 'ui'); $('#view-library').classList.add('active');
-  state.book = null; renderLibrary();
+  reader.classList.remove('active', 'ui', 'aa-mode'); $('#view-library').classList.add('active');
+  state.book = null; applySettings(false); renderLibrary();
 }
 function savePos(now) {
   if (!state.book) return;
@@ -632,6 +1003,23 @@ function page(dir) {
 }
 scroller.addEventListener('scroll', () => { updateProgressUI(); savePos(); }, { passive: true });
 scroller.addEventListener('click', e => {
+  const zoomBtn = e.target.closest('[data-aazoom]');
+  if (zoomBtn) {
+    e.stopPropagation();
+    const fit = zoomBtn.closest('.aa-post')?.querySelector('.aa-fit');
+    if (fit) { fit.dataset.userRaw = fit.dataset.userRaw === '1' ? '' : '1'; fitAABlocks(false); }
+    return;
+  }
+  const anc = e.target.closest('[data-anc]');
+  if (anc) {
+    e.preventDefault(); e.stopPropagation();
+    const target = document.getElementById('res-' + anc.dataset.anc);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.add('flash'); setTimeout(() => target.classList.remove('flash'), 1200);
+    } else toast(`>>${anc.dataset.anc} はこの話内に見つかりません`);
+    return;
+  }
   if (e.target.closest('[data-next]')) {
     if (state.ch < state.book.chapters.length - 1) openChapter(state.ch + 1, 0); return;
   }
@@ -652,7 +1040,7 @@ document.addEventListener('keydown', e => {
 });
 window.addEventListener('resize', () => {
   if (!state.book) return; const r = state.book.pos?.ratio ?? getRatio();
-  requestAnimationFrame(() => setRatio(r));
+  requestAnimationFrame(() => { if (isAA()) fitAABlocks(false); setRatio(r); });
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(true); });
 $('#rd-range').addEventListener('input', e => { setRatio(e.target.value / 1000); });
@@ -664,8 +1052,9 @@ $('#btn-next-ch').addEventListener('click', () => { if (state.ch < state.book.ch
 function visibleSnippet() {
   const x = isV() ? window.innerWidth * 0.75 : window.innerWidth / 2;
   const y = isV() ? window.innerHeight / 2 : window.innerHeight * 0.3;
-  const el = document.elementFromPoint(x, y)?.closest('p');
-  const t = el ? el.textContent.trim() : '';
+  const hit = document.elementFromPoint(x, y);
+  const el = hit?.closest('p, .aa-post');
+  const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   return t ? t.slice(0, 40) : '';
 }
 $('#btn-bookmark').addEventListener('click', () => {
@@ -678,7 +1067,11 @@ $('#btn-bookmark').addEventListener('click', () => {
 });
 function renderTOC() {
   const b = state.book;
-  $('#toc-list').innerHTML = b.chapters.map((c, i) => `<button class="toc-item ${i === state.ch ? 'cur' : ''}" data-ch="${i}"><span class="n">${i + 1}</span><span class="t">${esc(c.title)}</span><span class="n" style="text-align:right">${c.text.replace(/\s/g, '').length.toLocaleString()}字</span></button>`).join('');
+  const aa = isAA(b);
+  $('#toc-list').innerHTML = b.chapters.map((c, i) => {
+    const sub = aa ? `${splitAAPosts(c.text).length}枠` : `${c.text.replace(/\s/g, '').length.toLocaleString()}字`;
+    return `<button class="toc-item ${i === state.ch ? 'cur' : ''}" data-ch="${i}"><span class="n">${i + 1}</span><span class="t">${esc(c.title)}</span><span class="n" style="text-align:right">${sub}</span></button>`;
+  }).join('');
   const bms = (b.bookmarks || []).slice().sort((x, y) => x.ch - y.ch || x.ratio - y.ratio);
   $('#bm-list').innerHTML = bms.length ? bms.map(m => `<div class="bm-item"><button class="go" data-bm="${m.id}">${esc(b.chapters[m.ch]?.title || '')} ・ ${Math.round(m.ratio * 100)}%<small>${esc(m.text || '')}</small></button><button class="icon-btn" data-delbm="${m.id}" aria-label="削除">✕</button></div>`).join('')
     : '<p class="book-meta" style="padding:16px 4px">しおりはまだありません。読書中に上部のしおりボタンで挟めます。</p>';
@@ -703,64 +1096,171 @@ $('#set-theme').addEventListener('click', e => { const v = e.target.closest('but
 $('#set-size').addEventListener('input', e => { S.size = +e.target.value; saveSettings(); });
 $('#set-lh').addEventListener('input', e => { S.lh = +e.target.value; saveSettings(); });
 $('#set-tap').addEventListener('change', e => { S.tap = e.target.checked; saveSettings(); });
+$('#set-aafit').addEventListener('change', e => { S.aaFit = e.target.checked; saveSettings(); });
 
 /* ================= Import ================= */
 let importSource = 'paste';
+let impMode = 'novel';
+let impModeLocked = false;
+
+function setImpMode(m, manual = false) {
+  impMode = m === 'aa' ? 'aa' : 'novel';
+  if (manual) impModeLocked = true;
+  $$('#imp-mode button').forEach(b => b.classList.toggle('on', b.dataset.v === impMode));
+  $('#imp-text').classList.toggle('aa-inp', impMode === 'aa');
+  updateImpStats();
+}
+$('#imp-mode').addEventListener('click', e => {
+  const v = e.target.closest('button')?.dataset.v;
+  if (v) setImpMode(v, true);
+});
+
 function refreshTargets() {
   const sel = $('#imp-target');
-  sel.innerHTML = '<option value="new">新しい本として追加</option>' + books.map(b => `<option value="${b.id}">「${esc(b.title)}」の末尾に章を追加</option>`).join('');
+  sel.innerHTML = '<option value="new">新しい本として追加</option>' + books.map(b => `<option value="${b.id}">「${esc(b.title)}」の末尾に追加</option>`).join('');
   onTargetChange();
 }
 function onTargetChange() {
-  const isNew = $('#imp-target').value === 'new';
-  $('#imp-title-label').textContent = isNew ? 'タイトル' : '追加する章のタイトル（見出しが無い場合に使用）';
+  const val = $('#imp-target').value;
+  const isNew = val === 'new';
+  $('#imp-title-label').textContent = isNew ? 'タイトル' : '追加する話・章のタイトル（見出しが無い場合に使用）';
+  if (!isNew) {
+    const b = books.find(x => x.id === val);
+    if (b) setImpMode(b.mode || 'novel', true);
+  }
 }
 $('#imp-target').addEventListener('change', onTargetChange);
+
 function updateImpStats() {
   const t = $('#imp-text').value;
   if (!t.trim()) { $('#imp-stats').textContent = ''; return; }
-  const chs = splitChapters(t);
-  $('#imp-stats').textContent = `${t.replace(/\s/g, '').length.toLocaleString()}字 ・ ${chs.length}章として保存されます`;
+  const chs = splitChapters(t, impMode);
+  if (impMode === 'aa') {
+    const pc = chs.reduce((n, c) => n + splitAAPosts(c.text).length, 0);
+    $('#imp-stats').textContent = `AAモード ・ ${pc.toLocaleString()}枠（レス） ・ ${chs.length}話として保存されます`;
+  } else {
+    $('#imp-stats').textContent = `${t.replace(/\s/g, '').length.toLocaleString()}字 ・ ${chs.length}章として保存されます`;
+  }
 }
-$('#imp-text').addEventListener('input', () => { importSource = 'paste'; updateImpStats(); });
-function setImportText(text, title, source) {
+$('#imp-text').addEventListener('input', () => {
+  importSource = 'paste';
+  if (!impModeLocked && detectAA($('#imp-text').value)) setImpMode('aa', false);
+  updateImpStats();
+});
+
+/* Rich paste handler: preserves matome blog post boxes & AA spaces from HTML clipboard */
+$('#imp-text').addEventListener('paste', e => {
+  if ($('#imp-text').value.trim()) return; // don't override mid-edit cursor paste
+  const html = e.clipboardData?.getData('text/html') || '';
+  const plain = e.clipboardData?.getData('text/plain') || '';
+  if (html && (impMode === 'aa' || detectAA(plain))) {
+    const r = htmlToAA(html);
+    if (r.text && r.text.length >= plain.trim().length * 0.6 && (impMode === 'aa' || r.isAA)) {
+      e.preventDefault();
+      if (!impModeLocked) setImpMode('aa', false);
+      $('#imp-text').value = r.text;
+      if (r.title && !$('#imp-title').value) $('#imp-title').value = r.title.slice(0, 60);
+      importSource = 'paste-html';
+      updateImpStats();
+      toast('AAのレイアウトを保持して貼り付けました');
+    }
+  }
+});
+
+function setImportText(text, title, source, forceMode) {
+  if (forceMode) setImpMode(forceMode, false);
+  else if (!impModeLocked && detectAA(text)) setImpMode('aa', false);
   $('#imp-text').value = text; importSource = source;
   if (title && !$('#imp-title').value) $('#imp-title').value = title.slice(0, 60);
   switchTab('#imp-tabs', 'paste'); updateImpStats();
 }
-$('#btn-add').addEventListener('click', () => { refreshTargets(); openSheet('sheet-import'); });
+$('#btn-add').addEventListener('click', () => { impModeLocked = false; refreshTargets(); openSheet('sheet-import'); });
 bindTabs('#imp-tabs', '#sheet-import');
 
 $('#btn-clip').addEventListener('click', async () => {
   try {
+    if (navigator.clipboard?.read) {
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          if (item.types.includes('text/html')) {
+            const html = await (await item.getType('text/html')).text();
+            const plain = item.types.includes('text/plain') ? await (await item.getType('text/plain')).text() : '';
+            const r = htmlToAA(html);
+            if (r.text && (impMode === 'aa' || r.isAA || detectAA(plain))) {
+              setImportText(r.text, r.title, 'clipboard-html', 'aa');
+              toast('AAを崩さず貼り付けました');
+              return;
+            }
+          }
+        }
+      } catch {}
+    }
     const t = await navigator.clipboard.readText();
     if (!t) return toast('クリップボードが空です');
-    $('#imp-text').value = t; importSource = 'clipboard'; updateImpStats(); toast('貼り付けました');
+    setImportText(t, '', 'clipboard', (!impModeLocked && detectAA(t)) ? 'aa' : null);
+    toast('貼り付けました');
   } catch { toast('この環境では読み取れません。本文欄を長押しして貼り付けてください', 3200); }
 });
 
-/* ---- file ---- */
+/* ---- file (.html / .mhtml / .txt / .md / .mlt / .ast / .dat) ---- */
 async function readFileText(file) {
   const buf = await file.arrayBuffer();
-  let t;
-  try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
-  catch { try { t = new TextDecoder('shift_jis').decode(buf); } catch { t = new TextDecoder().decode(buf); } }
-  t = normalize(t);
+  const ext = (file.name.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
   let title = file.name.replace(/\.[^.]+$/, '');
-  if (/\.html?$/i.test(file.name) || /^\s*<(!doctype|html)/i.test(t)) { const r = htmlToText(t); t = r.text; title = r.title || title; }
-  return { text: t, title };
+
+  if (ext === 'mhtml' || ext === 'mht') {
+    const unpacked = unpackMHTML(buf);
+    if (unpacked) {
+      const aaR = htmlToAA(unpacked);
+      if (impMode === 'aa' || aaR.isAA) return { text: aaR.text, title: aaR.title || title, isAA: true };
+      const txR = htmlToText(unpacked);
+      return { text: txR.text, title: txR.title || title, isAA: false };
+    }
+  }
+
+  let t = decodeBuffer(buf);
+  if (/^(?:mhtml|mime-version):/i.test(t.slice(0, 200)) && /Content-Type:\s*text\/html/i.test(t.slice(0, 4000))) {
+    const unpacked = unpackMHTML(buf);
+    if (unpacked) t = unpacked;
+  }
+  t = t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+
+  if (ext === 'mlt' || ext === 'ast') {
+    return { text: t.replace(/\u00a0/g, ' '), title, isAA: true };
+  }
+  if (ext === 'dat') {
+    const dat = parseDat(t);
+    if (dat) return { text: dat.text, title: dat.title || title, isAA: true };
+  }
+  if (ext === 'html' || ext === 'htm' || /^\s*<(!doctype|html)/i.test(t)) {
+    const aaR = htmlToAA(t);
+    if (impMode === 'aa' || aaR.isAA) return { text: aaR.text, title: aaR.title || title, isAA: true };
+    const txR = htmlToText(t);
+    return { text: txR.text, title: txR.title || title, isAA: false };
+  }
+  const dat = parseDat(t);
+  if (dat) return { text: dat.text, title: dat.title || title, isAA: true };
+  const clean = t.replace(/\u00a0/g, ' ');
+  return { text: clean, title, isAA: detectAA(clean) };
 }
+
 $('#imp-file').addEventListener('change', async e => {
   const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }));
   if (!files.length) return;
   try {
     const parts = await Promise.all(files.map(readFileText));
+    const anyAA = parts.some(p => p.isAA);
+    const mode = impModeLocked ? impMode : (anyAA ? 'aa' : impMode);
     let text;
     if (parts.length === 1) text = parts[0].text;
-    else text = parts.map(p => (splitChapters(p.text).length > 1 || CH_RE.test(p.text.split('\n')[0] || '')) ? p.text : `# ${p.title}\n${p.text}`).join('\n\n');
-    setImportText(text, parts.length === 1 ? parts[0].title : '', 'file');
+    else {
+      const chRe = mode === 'aa' ? AA_CH_RE : CH_RE;
+      text = parts.map(p => (splitChapters(p.text, mode).length > 1 || chRe.test(p.text.split('\n')[0] || '')) ? p.text : `# ${p.title}\n${p.text}`).join('\n\n');
+    }
+    setImportText(text, parts.length === 1 ? parts[0].title : '', 'file', mode);
     toast(`${files.length}件のファイルを読み込みました。確認して保存してください`, 3000);
-  } catch (err) { toast('ファイルを読み込めませんでした'); }
+  } catch (err) { console.error(err); toast('ファイルを読み込めませんでした'); }
   e.target.value = '';
 });
 
@@ -773,16 +1273,23 @@ $('#btn-url').addEventListener('click', async () => {
   try {
     const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const ct = res.headers.get('content-type') || ''; const raw = await res.text();
-    let text = raw, title = '';
-    if (/html/i.test(ct) || /^\s*</.test(raw)) { const r = htmlToText(raw); text = r.text; title = r.title; }
+    const ct = res.headers.get('content-type') || '';
+    const buf = await res.arrayBuffer();
+    const hint = ct.match(/charset=([^\s;]+)/i)?.[1] || '';
+    const raw = decodeBuffer(buf, hint);
+    let text = raw, title = '', mode = null;
+    if (/html/i.test(ct) || /^\s*</.test(raw)) {
+      const aaR = htmlToAA(raw);
+      if (impMode === 'aa' || aaR.isAA) { text = aaR.text; title = aaR.title; mode = 'aa'; }
+      else { const r = htmlToText(raw); text = r.text; title = r.title; }
+    } else if (detectAA(raw)) mode = 'aa';
     if (!text.trim() || text.trim().length < 20) throw new Error('empty');
-    setImportText(normalize(text), title, 'url'); toast('読み込みました。内容を確認して保存してください', 3000);
+    setImportText(normalize(text), title, 'url', mode); toast('読み込みました。内容を確認して保存してください', 3000);
   } catch (err) {
     const isGemini = /gemini\.google\.com|g\.co\/gemini/i.test(url);
     fb.innerHTML = `<div class="note"><b>${isGemini ? 'Geminiの共有ページは、セキュリティ上ブラウザから直接読み込めません。' : 'このページはブラウザから直接読み込めませんでした（サイト側の制限）。'}</b>
       次の手順でかんたんに取り込めます：
-      <ol><li>下のボタンでページを開く</li><li>本文を長押し →「すべて選択」→「コピー」</li><li>この画面に戻り「貼り付け」タブの<b>クリップボードから貼り付け</b>を押す</li></ol>
+      <ol><li>下のボタンでページを開く</li><li><b>ブラウザのページ保存（.html / .mhtml）</b>で「ファイル・HTML」タブから読み込むか、本文をコピーして<b>クリップボードから貼り付け</b>を押す</li></ol>
       <div class="row" style="margin-top:10px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">ページを開く</a><button class="btn" id="fb-paste">貼り付けタブへ</button></div></div>`;
     fb.classList.remove('hidden');
     $('#fb-paste').addEventListener('click', () => switchTab('#imp-tabs', 'paste'));
@@ -832,7 +1339,7 @@ async function prepImage(file) {
   const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
   for (let i = 0; i < d.length; i += 4) {
     let y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    y = Math.max(0, Math.min(255, (y - 128) * 1.25 + 140)); // light contrast boost
+    y = Math.max(0, Math.min(255, (y - 128) * 1.25 + 140));
     d[i] = d[i + 1] = d[i + 2] = y;
   }
   g.putImageData(img, 0, 0);
@@ -840,7 +1347,7 @@ async function prepImage(file) {
 }
 function cleanOCR(t, join) {
   t = t.replace(/\r/g, '');
-  t = t.replace(/([^\x00-\x7F])[ \t]+(?=[^\x00-\x7F])/g, '$1'); // spaces between Japanese chars
+  t = t.replace(/([^\x00-\x7F])[ \t]+(?=[^\x00-\x7F])/g, '$1');
   t = t.replace(/[ \t]+$/gm, '');
   if (!join) return t.trim();
   const out = []; let buf = '';
@@ -881,7 +1388,7 @@ $('#btn-ocr').addEventListener('click', async () => {
     setP(1, `完了：${n}ページを文字起こししました`);
     const joined = texts.filter(Boolean).join('\n\n');
     const prev = $('#imp-text').value.trim();
-    setImportText(prev && importSource === 'ocr' ? prev + '\n\n' + joined : joined, '', 'ocr');
+    setImportText(prev && importSource === 'ocr' ? prev + '\n\n' + joined : joined, '', 'ocr', 'novel');
     toast('文字起こしが完了しました。内容を確認・修正して保存してください', 3500);
     ocrFiles.forEach(f => URL.revokeObjectURL(f.url)); ocrFiles = []; renderThumbs();
   } catch (err) {
@@ -896,32 +1403,50 @@ $('#btn-save').addEventListener('click', async () => {
   const text = $('#imp-text').value;
   if (!text.trim()) { switchTab('#imp-tabs', 'paste'); return toast('本文が空です'); }
   const target = $('#imp-target').value, titleIn = $('#imp-title').value.trim();
-  let chapters = splitChapters(text);
+  const mode = target === 'new' ? impMode : (books.find(x => x.id === target)?.mode || impMode);
+  let chapters = splitChapters(text, mode);
   if (target === 'new') {
-    const book = { id: uid(), title: titleIn || guessTitle(text), chapters, pos: { ch: 0, ratio: 0 }, bookmarks: [], createdAt: Date.now(), source: importSource };
+    const book = { id: uid(), title: titleIn || guessTitle(text, mode), mode, chapters, pos: { ch: 0, ratio: 0 }, bookmarks: [], createdAt: Date.now(), source: importSource };
     books.push(book); await Store.put(book);
     resetImport(); closeSheet(); renderLibrary(); openBook(book.id);
   } else {
     const b = books.find(x => x.id === target);
-    if (chapters.length === 1 && chapters[0].title === '本文') chapters[0].title = titleIn || `追加分（${b.chapters.length + 1}）`;
+    if (chapters.length === 1 && (chapters[0].title === '本文' || chapters[0].title === '本編')) {
+      chapters[0].title = titleIn || `第${b.chapters.length + 1}話`;
+    }
     b.chapters.push(...chapters); await Store.put(b);
-    resetImport(); closeSheet(); renderLibrary(); toast(`「${b.title}」に${chapters.length}章を追加しました`);
+    resetImport(); closeSheet(); renderLibrary(); toast(`「${b.title}」に${chapters.length}${isAA(b) ? '話' : '章'}を追加しました`);
   }
 });
 function resetImport() {
   $('#imp-text').value = ''; $('#imp-title').value = ''; $('#imp-url').value = '';
-  $('#url-fallback').classList.add('hidden'); $('#ocr-progress').classList.add('hidden'); updateImpStats();
+  $('#url-fallback').classList.add('hidden'); $('#ocr-progress').classList.add('hidden');
+  impModeLocked = false; setImpMode('novel', false);
 }
 
 /* ================= Book menu ================= */
 let menuBook = null;
+function updateBookMenuMeta() {
+  if (!menuBook) return;
+  const aa = isAA(menuBook);
+  $$('#bk-mode button').forEach(b => b.classList.toggle('on', b.dataset.v === (aa ? 'aa' : 'novel')));
+  $('#bk-meta').textContent = aa
+    ? `AAモード ・ ${menuBook.chapters.length}話 ・ ${postCount(menuBook).toLocaleString()}枠 ・ 追加日 ${fmtDate(menuBook.createdAt)}`
+    : `小説モード ・ ${menuBook.chapters.length}章 ・ ${charCount(menuBook).toLocaleString()}字 ・ 追加日 ${fmtDate(menuBook.createdAt)}`;
+}
 function openBookMenu(id) {
   menuBook = books.find(b => b.id === id); if (!menuBook) return;
   $('#bk-title').value = menuBook.title;
-  $('#bk-meta').textContent = `${menuBook.chapters.length}章 ・ ${charCount(menuBook).toLocaleString()}字 ・ 追加日 ${fmtDate(menuBook.createdAt)}`;
+  updateBookMenuMeta();
   const del = $('#bk-delete'); del.classList.remove('armed'); del.textContent = 'この本を削除';
   openSheet('sheet-book');
 }
+$('#bk-mode').addEventListener('click', async e => {
+  const v = e.target.closest('button')?.dataset.v;
+  if (!v || !menuBook) return;
+  menuBook.mode = v; await Store.put(menuBook); updateBookMenuMeta(); renderLibrary();
+  toast(v === 'aa' ? 'AA・やる夫スレ表示に切り替えました' : '小説表示に切り替えました');
+});
 $('#bk-rename').addEventListener('click', async () => {
   const t = $('#bk-title').value.trim(); if (!t) return;
   menuBook.title = t; await Store.put(menuBook); renderLibrary(); toast('タイトルを変更しました');
@@ -945,7 +1470,7 @@ $('#bk-delete').addEventListener('click', async e => {
 /* ================= Backup ================= */
 $('#btn-backup').addEventListener('click', () => {
   const d = new Date(); const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  download(`shiori-backup-${stamp}.json`, JSON.stringify({ app: 'shiori', version: 1, books }, null, 1), 'application/json');
+  download(`shiori-backup-${stamp}.json`, JSON.stringify({ app: 'shiori', version: 2, books }, null, 1), 'application/json');
 });
 $('#btn-restore').addEventListener('click', () => $('#restore-file').click());
 $('#restore-file').addEventListener('change', async e => {
@@ -964,7 +1489,7 @@ $('#restore-file').addEventListener('change', async e => {
   e.target.value = '';
 });
 
-/* ================= Sample ================= */
+/* ================= Samples ================= */
 const SAMPLE = `第一話　霧の朝
 
 　その町では、霧笛《むてき》が鳴ると誰もが窓を閉める。
@@ -1002,14 +1527,40 @@ const SAMPLE = `第一話　霧の朝
 　月明かりの海の上に、一艘《いっそう》の小舟が浮かんでいる。舳先《へさき》に立つ人影が、大きく手を振った。
 　ミオは声にならない声で、何度も父を呼んだ!!`;
 
+const AA_SAMPLE = [
+  '1 ：名無しのやる夫だお：2026/12/25(金) 00:01:00 ID:shioriAA',
+  '　 　 　　　＿＿＿_　　　　　 　 ／￣￣￣￣￣￣￣￣￣￣￣￣￣￣￣',
+  '　 　　　／⌒　　⌒＼　　　 ＜　スマホでもAAがズレないお！',
+  '　　　／（ ●） 　（●）＼　　　 |　小説の縦書き設定はそのままで、',
+  '　 ／::::::⌒（__人__）⌒::::: ＼　　|　専用フォントで保管できるお！',
+  '　 |　　　　　|r┬-|　　　　　|　 ＼＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿',
+  '　 ＼ 　　 　 `ー\'´ 　 　 ／',
+  AA_SEP,
+  '2 ：名無しのやる夫だお：2026/12/25(金) 00:02:15 ID:shioriAA',
+  '　　　　　 　 ＿＿＿　　　　　　　　　　　　　　　 　 　 ＿＿＿_',
+  '　　 　 　 ／　　 　 　＼　　　　　　　　　　　　　 　 ／　　 　 　＼',
+  '　　　　／　 　 ─　 　 ─＼　　横幅が広いAAも　 ／─　 　 ─　 　＼',
+  '　　 ／　 　 （●） 　（●） ＼　画面幅に自動で　／ （●） 　（●） 　　＼',
+  '　　 |　 　 　 　 （__人__）　 　 |　収まるだろ…　 |　 　 （__人__）　 　 　 |',
+  '　　 ＼　　 　 　 ｀ ⌒´ 　 ,／　　常考…　　　 ＼　 　 ｀ ⌒´　　 　 ／',
+  '　　 ／　　　　　　 　 　 　 ＼　　　　　　　　　 ／　　　　　　　　 　 ＼',
+  '',
+  '　※ >>1 のようにアンカーをタップすると該当レスへ移動できます。',
+  '　※ まとめサイトのコピペや、保存したHTML（.html / .mhtml）からそのまま取り込めます。'
+].join('\n');
+
 /* ================= Boot ================= */
 (async function boot() {
   await Store.open();
   applySettings(false);
   books = await Store.all();
   if (!books.length && !ls.get('shiori-seeded', false)) {
-    const sample = { id: 'sample', title: '灯台守の手紙（サンプル）', chapters: splitChapters(SAMPLE), pos: { ch: 0, ratio: 0 }, bookmarks: [], createdAt: Date.now(), source: 'sample' };
+    const sample = { id: 'sample', title: '灯台守の手紙（サンプル）', mode: 'novel', chapters: splitChapters(SAMPLE, 'novel'), pos: { ch: 0, ratio: 0 }, bookmarks: [], createdAt: Date.now() - 1000, source: 'sample' };
     books.push(sample); await Store.put(sample); ls.set('shiori-seeded', true);
+  }
+  if (!ls.get('shiori-aa-seeded', false) && !books.some(b => b.id === 'aa-sample')) {
+    const aaSample = { id: 'aa-sample', title: 'やる夫で試すAA保管（サンプル）', mode: 'aa', chapters: [{ title: '第1話　スマホでAAを読むお', text: AA_SAMPLE }], pos: { ch: 0, ratio: 0 }, bookmarks: [], createdAt: Date.now(), source: 'sample' };
+    books.push(aaSample); await Store.put(aaSample); ls.set('shiori-aa-seeded', true);
   }
   renderLibrary();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
