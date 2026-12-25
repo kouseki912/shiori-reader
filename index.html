@@ -43,6 +43,30 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .view{position:fixed;inset:0;display:none}
 .view.active{display:block}
 .hidden{display:none!important}
+#stage{
+  --sa-t:env(safe-area-inset-top,0px);
+  --sa-r:env(safe-area-inset-right,0px);
+  --sa-b:env(safe-area-inset-bottom,0px);
+  --sa-l:env(safe-area-inset-left,0px);
+  position:fixed;inset:0;overflow:hidden;
+}
+#stage.rot-cw{
+  --sa-t:env(safe-area-inset-right,0px);
+  --sa-r:env(safe-area-inset-bottom,0px);
+  --sa-b:env(safe-area-inset-left,0px);
+  --sa-l:env(safe-area-inset-top,0px);
+  inset:auto;top:0;left:0;width:var(--rot-w,100vh);height:var(--rot-h,100vw);
+  transform-origin:0 0;transform:translateX(var(--rot-h,100vw)) rotate(90deg);
+}
+#stage.rot-ccw{
+  --sa-t:env(safe-area-inset-left,0px);
+  --sa-r:env(safe-area-inset-top,0px);
+  --sa-b:env(safe-area-inset-right,0px);
+  --sa-l:env(safe-area-inset-bottom,0px);
+  inset:auto;top:0;left:0;width:var(--rot-w,100vh);height:var(--rot-h,100vw);
+  transform-origin:0 0;transform:translateY(var(--rot-w,100vh)) rotate(-90deg);
+}
+.icon-btn.on{color:var(--accent);background:var(--chip)}
 
 /* ---------- Library ---------- */
 #view-library{overflow-y:auto;padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 110px)}
@@ -92,11 +116,11 @@ body.gothic #reader-content{font-family:var(--sans)}
 .ch-head h2{font-size:1.35em;font-weight:600;letter-spacing:.08em;margin:.5em 0 0;line-height:1.5}
 .ch-end{font-family:var(--sans);font-size:13px;color:var(--muted);letter-spacing:.2em;text-align:center;cursor:pointer;user-select:none}
 /* horizontal */
-#view-reader:not(.vertical) #reader-content{max-width:36em;margin:0 auto;padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 90px)}
+#view-reader:not(.vertical) #reader-content{max-width:36em;margin:0 auto;padding:calc(var(--sa-t) + 64px) calc(var(--sa-r) + 22px) calc(var(--sa-b) + 90px) calc(var(--sa-l) + 22px)}
 #view-reader:not(.vertical) .ch-end{margin:4em 0 2em;padding:16px;border-top:1px solid var(--line)}
 /* vertical */
 #view-reader.vertical #reader-scroll{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl}
-#view-reader.vertical #reader-content{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;height:100%;padding:calc(env(safe-area-inset-top) + 60px) calc(env(safe-area-inset-right) + 26px) calc(env(safe-area-inset-bottom) + 84px) calc(env(safe-area-inset-left) + 26px);text-orientation:mixed}
+#view-reader.vertical #reader-content{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;height:100%;padding:calc(var(--sa-t) + 60px) calc(var(--sa-r) + 26px) calc(var(--sa-b) + 84px) calc(var(--sa-l) + 26px);text-orientation:mixed}
 a.btn{color:inherit;text-decoration:none}
 body[data-theme="yoru"]{color-scheme:dark}
 #view-reader.vertical .ch-head{margin:0 0 0 2.2em}
@@ -106,7 +130,8 @@ body[data-theme="yoru"]{color-scheme:dark}
 .badge-aa{display:inline-block;font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:5px;background:var(--chip);color:var(--ink);border:1px solid var(--line);vertical-align:1px;margin-right:6px}
 .cover.aa-cover span{font-family:var(--sans);font-weight:500;letter-spacing:.04em}
 textarea.inp.aa-inp{font-family:var(--aa-font);font-size:12px;line-height:14px;white-space:pre;overflow-x:auto}
-#view-reader.aa-mode #reader-content{max-width:780px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 58px) 10px calc(env(safe-area-inset-bottom) + 88px);font-family:var(--aa-font);font-size:16px;line-height:18px}
+#view-reader.aa-mode #reader-content{max-width:780px;margin:0 auto;padding:calc(var(--sa-t) + 56px) calc(var(--sa-r) + 10px) calc(var(--sa-b) + 86px) calc(var(--sa-l) + 10px);font-family:var(--aa-font);font-size:16px;line-height:18px}
+#stage.is-landscape #view-reader.aa-mode #reader-content{max-width:960px;padding:calc(var(--sa-t) + 46px) calc(var(--sa-r) + 16px) calc(var(--sa-b) + 64px) calc(var(--sa-l) + 16px)}
 #view-reader.aa-mode .ch-head{font-family:var(--serif);padding:0 6px;margin:0 0 1.4em}
 #view-reader.aa-mode .ch-head h2{font-size:20px}
 .aa-post{padding:12px 2px;border-bottom:1px dashed var(--line);position:relative}
@@ -123,8 +148,11 @@ textarea.inp.aa-inp{font-family:var(--aa-font);font-size:12px;line-height:14px;w
 
 /* overlays */
 .bar{position:absolute;left:0;right:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);transition:transform .3s var(--ease),opacity .3s var(--ease);font-family:var(--sans)}
-.bar.top{top:0;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
-.bar.bottom{bottom:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);border-top:1px solid var(--line)}
+.bar.top{top:0;padding:calc(var(--sa-t) + 6px) calc(var(--sa-r) + 8px) 6px calc(var(--sa-l) + 8px);display:flex;align-items:center;gap:3px;border-bottom:1px solid var(--line)}
+.bar.bottom{bottom:0;padding:10px calc(var(--sa-r) + 16px) calc(var(--sa-b) + 12px) calc(var(--sa-l) + 16px);border-top:1px solid var(--line)}
+#stage.is-landscape .bar.top{padding:calc(var(--sa-t) + 3px) calc(var(--sa-r) + 10px) 3px calc(var(--sa-l) + 10px)}
+#stage.is-landscape .bar.bottom{padding:5px calc(var(--sa-r) + 16px) calc(var(--sa-b) + 7px) calc(var(--sa-l) + 16px)}
+#stage.is-landscape .bar .icon-btn{width:36px;height:36px}
 #view-reader:not(.ui) .bar.top{transform:translateY(-105%);opacity:0;pointer-events:none}
 #view-reader:not(.ui) .bar.bottom{transform:translateY(105%);opacity:0;pointer-events:none}
 .bar-title{flex:1;min-width:0;text-align:center;font-size:13px;line-height:1.35}
@@ -133,9 +161,9 @@ textarea.inp.aa-inp{font-family:var(--aa-font);font-size:12px;line-height:14px;w
 .prog-row{display:flex;align-items:center;gap:10px}
 .prog-row .lbl{font-size:12px;color:var(--muted);min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
 input[type=range]{flex:1;accent-color:var(--accent);height:28px}
-.mini-hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;text-align:center;font-size:11px;color:var(--muted);font-family:var(--sans);pointer-events:none;opacity:.7;transition:opacity .3s}
-#view-reader.ui .mini-hint{opacity:0}
-.bm-flag{position:absolute;top:0;right:18px;width:14px;height:34px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);z-index:4;transform:translateY(-40px);transition:transform .35s var(--ease)}
+.mini-hint{position:absolute;bottom:calc(var(--sa-b) + 8px);left:0;right:0;text-align:center;font-size:11px;color:var(--muted);font-family:var(--sans);pointer-events:none;opacity:0;transition:opacity .4s}
+#view-reader.show-hint:not(.ui) .mini-hint{opacity:.72}
+.bm-flag{position:absolute;top:0;right:calc(var(--sa-r) + 18px);width:14px;height:34px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);z-index:4;transform:translateY(-40px);transition:transform .35s var(--ease)}
 .bm-flag.on{transform:translateY(0)}
 
 /* ---------- Sheets ---------- */
@@ -146,7 +174,7 @@ input[type=range]{flex:1;accent-color:var(--accent);height:28px}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px 20px;position:relative}
 .sheet-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;border-radius:4px;background:var(--line);transform:translateX(-50%)}
 .sheet-head h3{margin:10px 0 0;font-family:var(--serif);font-weight:600;font-size:18px;letter-spacing:.06em}
-.sheet-body{overflow-y:auto;padding:6px 20px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet-body{overflow-y:auto;padding:6px calc(var(--sa-r) + 20px) calc(var(--sa-b) + 20px) calc(var(--sa-l) + 20px)}
 .tabs{display:flex;gap:4px;background:var(--chip);border-radius:12px;padding:4px;margin:6px 0 14px;overflow-x:auto}
 .tabs button{flex:1;white-space:nowrap;padding:8px 10px;border-radius:9px;font-size:13px;color:var(--muted);transition:background .2s,color .2s}
 .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:500}
@@ -196,12 +224,14 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
 .bm-item{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
 .bm-item button.go{flex:1;text-align:left;padding:12px 4px;font-size:13px}
 .bm-item .go small{display:block;color:var(--muted);font-size:11px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:40;max-width:88vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(var(--sa-b) + 76px);transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:40;max-width:88%;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-@media (min-width:720px){.sheet{bottom:24px;border-radius:20px}}
+#stage.is-landscape .sheet{max-height:92%;max-width:560px}
+@media (min-width:720px) and (min-height:540px){.sheet{bottom:24px;border-radius:20px}}
 </style>
 </head>
 <body data-theme="kinari">
+<div id="stage">
 
 <!-- ============ Library ============ -->
 <main id="view-library" class="view active">
@@ -240,6 +270,12 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
     <div class="bar-title"><b id="rd-book"></b><small id="rd-chapter"></small></div>
+    <button class="icon-btn hidden" id="btn-rot-flip" aria-label="横表示の向きを反転">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h14l-3-3M20 15H6l3 3"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-rotate" aria-label="横持ち表示を切り替え">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="10" rx="2"/><path d="M19 10a4 4 0 0 1 0 7h-2m2-7l2 2m-2-2l-2 2"/></svg>
+    </button>
     <button class="icon-btn" id="btn-bookmark" aria-label="しおりを挟む">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M7 4h10v16l-5-4-5 4z"/></svg>
     </button>
@@ -366,6 +402,7 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
     <div class="set-row" data-novel-only><span class="k">書体（小説）</span><div class="seg" id="set-font"><button data-v="mincho">明朝</button><button data-v="gothic">ゴシック</button></div></div>
     <div class="set-row" data-novel-only><span class="k">文字サイズ <small id="v-size" style="color:var(--muted)"></small></span><input type="range" id="set-size" min="14" max="30" step="1"></div>
     <div class="set-row" data-novel-only><span class="k">行間 <small id="v-lh" style="color:var(--muted)"></small></span><input type="range" id="set-lh" min="1.4" max="2.6" step="0.1"></div>
+    <div class="set-row hidden" data-aa-only><span class="k">AAの画面向き</span><div class="seg" id="set-aaorient"><button data-v="auto">端末に合わせる</button><button data-v="landscape">常に横表示</button></div></div>
     <div class="set-row hidden" data-aa-only><span class="k">幅広AAを画面幅に自動縮小<small style="display:block;font-size:11px;color:var(--muted)">オフにすると原寸で横スクロールします</small></span><label class="check" style="margin:0"><input type="checkbox" id="set-aafit"></label></div>
     <div class="set-row"><span class="k">背景</span>
       <div class="swatches" id="set-theme">
@@ -403,6 +440,7 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
 </div>
 
 <div class="toast" id="toast"></div>
+</div><!-- /#stage -->
 
 <script>
 (() => {
@@ -439,8 +477,9 @@ const ls = {
 };
 
 /* ================= Settings ================= */
-const DEFAULTS = { dir: 'vertical', size: 19, lh: 1.9, font: 'mincho', theme: 'kinari', tap: true, aaFit: true };
+const DEFAULTS = { dir: 'vertical', size: 19, lh: 1.9, font: 'mincho', theme: 'kinari', tap: true, aaFit: true, aaOrient: 'auto', rotDir: 'cw' };
 const S = Object.assign({}, DEFAULTS, ls.get('shiori-settings', {}));
+const stage = $('#stage');
 const reader = $('#view-reader');
 const scroller = $('#reader-scroll');
 const THEME_COLORS = { shiro: '#fbfaf7', kinari: '#f3ede1', sepia: '#e6d8bd', yoru: '#141517' };
@@ -449,11 +488,44 @@ const THEME_COLORS = { shiro: '#fbfaf7', kinari: '#f3ede1', sepia: '#e6d8bd', yo
 let books = [];
 const state = { book: null, ch: 0 };
 let saveTimer = null;
+let sessionOrient = null;
+let readingAnchor = null;
+let isRefitting = false;
 const isAA = (b = state.book) => b?.mode === 'aa';
 const isV = () => !isAA() && S.dir === 'vertical';
 
+function effectiveOrientMode() {
+  if (!state.book) return 'auto';
+  if (sessionOrient) return sessionOrient;
+  if (isAA() && S.aaOrient === 'landscape') return 'landscape';
+  return 'auto';
+}
+
+function syncStage() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const physLand = vw > vh;
+  const want = effectiveOrientMode();
+  const needRot = (want === 'landscape' && !physLand) || (want === 'portrait' && physLand);
+  const rotClass = needRot ? (S.rotDir === 'ccw' ? 'rot-ccw' : 'rot-cw') : '';
+  stage.classList.toggle('rot-cw', rotClass === 'rot-cw');
+  stage.classList.toggle('rot-ccw', rotClass === 'rot-ccw');
+  if (needRot) {
+    stage.style.setProperty('--rot-w', vh + 'px');
+    stage.style.setProperty('--rot-h', vw + 'px');
+  } else {
+    stage.style.removeProperty('--rot-w');
+    stage.style.removeProperty('--rot-h');
+  }
+  const effW = needRot ? vh : vw, effH = needRot ? vw : vh;
+  const isLand = effW > effH;
+  stage.classList.toggle('is-landscape', isLand);
+  $('#btn-rotate')?.classList.toggle('on', isLand);
+  $('#btn-rot-flip')?.classList.toggle('hidden', !needRot);
+  return { effW, effH, isLand, needRot };
+}
+
 function applySettings(keepPos = true) {
-  const r = keepPos && state.book ? getRatio() : null;
+  const anc = keepPos && state.book ? (readingAnchor || captureReadingAnchor()) : null;
   document.body.dataset.theme = S.theme;
   document.documentElement.style.setProperty('--fs', S.size + 'px');
   document.documentElement.style.setProperty('--lh', S.lh);
@@ -465,12 +537,14 @@ function applySettings(keepPos = true) {
   $$('[data-aa-only]').forEach(el => el.classList.toggle('hidden', !isAA()));
   $$('#set-dir button').forEach(b => b.classList.toggle('on', b.dataset.v === S.dir));
   $$('#set-font button').forEach(b => b.classList.toggle('on', b.dataset.v === S.font));
+  $$('#set-aaorient button').forEach(b => b.classList.toggle('on', b.dataset.v === (S.aaOrient || 'auto')));
   $$('#set-theme .sw').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
   $('#set-size').value = S.size; $('#v-size').textContent = S.size + 'px';
   $('#set-lh').value = S.lh; $('#v-lh').textContent = Number(S.lh).toFixed(1);
   $('#set-tap').checked = S.tap;
   $('#set-aafit').checked = S.aaFit !== false;
-  if (r != null) requestAnimationFrame(() => { if (isAA()) fitAABlocks(false); setRatio(r); updateProgressUI(); });
+  syncStage();
+  if (anc != null) requestAnimationFrame(() => relayoutReader(anc));
 }
 function saveSettings() { ls.set('shiori-settings', S); applySettings(); }
 
@@ -944,34 +1018,89 @@ function curScroll() { return isV() ? Math.abs(scroller.scrollLeft) : scroller.s
 function getRatio() { const m = maxScroll(); return m <= 0 ? 0 : Math.min(1, curScroll() / m); }
 function setRatio(r) { const m = maxScroll(); if (isV()) scroller.scrollLeft = -r * m; else scroller.scrollTop = r * m; }
 
+function captureReadingAnchor() {
+  if (!state.book) return null;
+  const ratio = getRatio();
+  if (isV()) return { type: 'ratio', ratio };
+  const st = scroller.scrollTop, m = maxScroll();
+  if (st <= 8) return { type: 'top', ratio: 0 };
+  if (m > 0 && st >= m - 8) return { type: 'end', ratio: 1 };
+  const nodes = $$(isAA() ? '#reader-content .aa-post' : '#reader-content p');
+  const probe = st + 48;
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i], top = el.offsetTop, h = Math.max(1, el.offsetHeight);
+    if (top + h > probe) return { type: 'node', idx: i, sub: (st - top) / h, ratio };
+  }
+  return { type: 'ratio', ratio };
+}
+
+function restoreReadingAnchor(anc) {
+  if (!state.book || !anc) return;
+  if (isV() || anc.type === 'ratio') { setRatio(anc.ratio || 0); return; }
+  if (anc.type === 'top') { scroller.scrollTop = 0; return; }
+  if (anc.type === 'end') { scroller.scrollTop = maxScroll(); return; }
+  const nodes = $$(isAA() ? '#reader-content .aa-post' : '#reader-content p');
+  const el = nodes[anc.idx];
+  if (el) scroller.scrollTop = Math.max(0, Math.round(el.offsetTop + anc.sub * Math.max(1, el.offsetHeight)));
+  else setRatio(anc.ratio || 0);
+}
+
+function relayoutReader(anc = readingAnchor) {
+  isRefitting = true;
+  syncStage();
+  if (state.book) {
+    if (isAA()) fitAABlocks(false);
+    restoreReadingAnchor(anc);
+    updateProgressUI();
+    readingAnchor = captureReadingAnchor();
+    savePos();
+  }
+  requestAnimationFrame(() => { isRefitting = false; });
+}
+
 function openBook(id) {
   const b = books.find(x => x.id === id); if (!b) return;
   state.book = b;
+  sessionOrient = null;
+  readingAnchor = null;
   applySettings(false);
   $('#view-library').classList.remove('active'); reader.classList.add('active');
   $('#rd-book').textContent = b.title;
   openChapter(b.pos?.ch || 0, b.pos?.ratio || 0);
-  reader.classList.add('ui'); clearTimeout(openBook._t);
-  openBook._t = setTimeout(() => reader.classList.remove('ui'), 1800);
+  reader.classList.add('ui'); clearTimeout(openBook._t); clearTimeout(openBook._h);
+  openBook._t = setTimeout(() => {
+    reader.classList.remove('ui');
+    reader.classList.add('show-hint');
+    openBook._h = setTimeout(() => reader.classList.remove('show-hint'), 2200);
+  }, 1600);
 }
 function openChapter(i, ratio = 0) {
   const b = state.book; i = Math.max(0, Math.min(b.chapters.length - 1, i));
   state.ch = i;
+  isRefitting = true;
   $('#reader-content').innerHTML = chapterHTML(b.chapters[i], i, b.chapters.length);
   $('#rd-chapter').textContent = b.chapters[i].title;
   scroller.scrollLeft = 0; scroller.scrollTop = 0;
   requestAnimationFrame(() => {
+    syncStage();
     if (isAA()) {
       fitAABlocks(false);
       if (document.fonts?.load) {
-        document.fonts.load('16px "Saitamaar"').then(() => { if (isAA()) fitAABlocks(true); }).catch(() => {});
+        document.fonts.load('16px "Saitamaar"').then(() => { if (isAA()) relayoutReader(readingAnchor); }).catch(() => {});
       }
     }
-    setRatio(ratio); updateProgressUI(); savePos();
+    setRatio(ratio);
+    readingAnchor = captureReadingAnchor();
+    updateProgressUI();
+    savePos();
+    isRefitting = false;
   });
 }
 function closeReader() {
   savePos(true);
+  sessionOrient = null;
+  readingAnchor = null;
+  try { screen.orientation?.unlock?.(); } catch {}
   reader.classList.remove('active', 'ui', 'aa-mode'); $('#view-library').classList.add('active');
   state.book = null; applySettings(false); renderLibrary();
 }
@@ -1001,13 +1130,21 @@ function page(dir) {
   if (isV()) scroller.scrollBy({ left: -dir * step, behavior: 'smooth' });
   else scroller.scrollBy({ top: dir * step, behavior: 'smooth' });
 }
-scroller.addEventListener('scroll', () => { updateProgressUI(); savePos(); }, { passive: true });
+function localTapX(e) {
+  if (stage.classList.contains('rot-cw')) return e.clientY / Math.max(1, window.innerHeight);
+  if (stage.classList.contains('rot-ccw')) return 1 - (e.clientY / Math.max(1, window.innerHeight));
+  return e.clientX / Math.max(1, window.innerWidth);
+}
+scroller.addEventListener('scroll', () => {
+  if (!isRefitting) readingAnchor = captureReadingAnchor();
+  updateProgressUI(); savePos();
+}, { passive: true });
 scroller.addEventListener('click', e => {
   const zoomBtn = e.target.closest('[data-aazoom]');
   if (zoomBtn) {
     e.stopPropagation();
     const fit = zoomBtn.closest('.aa-post')?.querySelector('.aa-fit');
-    if (fit) { fit.dataset.userRaw = fit.dataset.userRaw === '1' ? '' : '1'; fitAABlocks(false); }
+    if (fit) { fit.dataset.userRaw = fit.dataset.userRaw === '1' ? '' : '1'; fitAABlocks(false); readingAnchor = captureReadingAnchor(); }
     return;
   }
   const anc = e.target.closest('[data-anc]');
@@ -1025,7 +1162,7 @@ scroller.addEventListener('click', e => {
   }
   if (String(window.getSelection && window.getSelection()).length) return;
   if (reader.classList.contains('ui')) { reader.classList.remove('ui'); return; }
-  const x = e.clientX / window.innerWidth;
+  const x = localTapX(e);
   if (!S.tap || (x > 0.3 && x < 0.7)) { reader.classList.add('ui'); return; }
   const left = x <= 0.3;
   page(isV() ? (left ? 1 : -1) : (left ? -1 : 1));
@@ -1038,20 +1175,61 @@ document.addEventListener('keydown', e => {
     page(next.includes(e.key) ? 1 : -1);
   } else if (e.key === 'Escape') closeReader();
 });
-window.addEventListener('resize', () => {
-  if (!state.book) return; const r = state.book.pos?.ratio ?? getRatio();
-  requestAnimationFrame(() => { if (isAA()) fitAABlocks(false); setRatio(r); });
+
+let resizeRAF = 0;
+function onViewportChange() {
+  const anc = readingAnchor || (state.book ? { type: 'ratio', ratio: state.book.pos?.ratio ?? 0 } : null);
+  cancelAnimationFrame(resizeRAF);
+  resizeRAF = requestAnimationFrame(() => relayoutReader(anc));
+}
+window.addEventListener('resize', onViewportChange);
+window.addEventListener('orientationchange', () => setTimeout(onViewportChange, 60));
+if (window.ResizeObserver) {
+  let lastScrollerW = 0;
+  new ResizeObserver(entries => {
+    const w = Math.round(entries[0]?.contentRect?.width || 0);
+    if (w > 0 && w !== lastScrollerW) {
+      lastScrollerW = w;
+      if (state.book && !isRefitting) onViewportChange();
+    }
+  }).observe(scroller);
+}
+
+$('#btn-rotate').addEventListener('click', () => {
+  const anc = readingAnchor || captureReadingAnchor();
+  const curLand = stage.classList.contains('is-landscape');
+  const physLand = window.innerWidth > window.innerHeight;
+  if (!curLand) {
+    sessionOrient = physLand ? 'auto' : 'landscape';
+    try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
+    relayoutReader(anc);
+    toast('横持ち表示に切り替えました');
+  } else {
+    sessionOrient = physLand ? 'portrait' : 'auto';
+    try { screen.orientation?.unlock?.(); } catch {}
+    relayoutReader(anc);
+    toast('縦持ち表示に戻しました');
+  }
 });
+$('#btn-rot-flip').addEventListener('click', () => {
+  const anc = readingAnchor || captureReadingAnchor();
+  S.rotDir = S.rotDir === 'ccw' ? 'cw' : 'ccw';
+  ls.set('shiori-settings', S);
+  relayoutReader(anc);
+  toast('横表示の上下を反転しました');
+});
+
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePos(true); });
-$('#rd-range').addEventListener('input', e => { setRatio(e.target.value / 1000); });
+$('#rd-range').addEventListener('input', e => { setRatio(e.target.value / 1000); readingAnchor = captureReadingAnchor(); });
 $('#btn-back').addEventListener('click', closeReader);
 $('#btn-prev-ch').addEventListener('click', () => { if (state.ch > 0) openChapter(state.ch - 1, 0); else setRatio(0); });
 $('#btn-next-ch').addEventListener('click', () => { if (state.ch < state.book.chapters.length - 1) openChapter(state.ch + 1, 0); else toast('最後の章です'); });
 
 /* ---- bookmarks & TOC ---- */
 function visibleSnippet() {
-  const x = isV() ? window.innerWidth * 0.75 : window.innerWidth / 2;
-  const y = isV() ? window.innerHeight / 2 : window.innerHeight * 0.3;
+  const sr = scroller.getBoundingClientRect();
+  const x = sr.left + sr.width * (isV() ? 0.75 : 0.5);
+  const y = sr.top + sr.height * (isV() ? 0.5 : 0.32);
   const hit = document.elementFromPoint(x, y);
   const el = hit?.closest('p, .aa-post');
   const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
@@ -1092,6 +1270,10 @@ $('#btn-settings').addEventListener('click', openSettings);
 $('#btn-lib-settings').addEventListener('click', openSettings);
 $('#set-dir').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { S.dir = v; saveSettings(); } });
 $('#set-font').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { S.font = v; saveSettings(); } });
+$('#set-aaorient').addEventListener('click', e => {
+  const v = e.target.closest('button')?.dataset.v;
+  if (v) { S.aaOrient = v; sessionOrient = null; saveSettings(); }
+});
 $('#set-theme').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { S.theme = v; saveSettings(); } });
 $('#set-size').addEventListener('input', e => { S.size = +e.target.value; saveSettings(); });
 $('#set-lh').addEventListener('input', e => { S.lh = +e.target.value; saveSettings(); });

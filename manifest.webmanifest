@@ -1,10 +1,11 @@
 {
   "name": "しおり — 自分専用の小説リーダー",
   "short_name": "しおり",
-  "description": "自作の小説を縦書き・横書きで快適に読み返すための、自分専用リーダー。URL・ファイル・画像（OCR）から取り込めます。",
+  "description": "自作の小説やAA（やる夫スレ）を快適に保管・閲覧できる自分専用リーダー。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f3ede1",
   "theme_color": "#f3ede1",
   "lang": "ja",

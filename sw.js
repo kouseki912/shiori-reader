@@ -1,4 +1,4 @@
-const CACHE = 'shiori-pwa-v2';
+const CACHE = 'shiori-pwa-v3';
 const SHELL = [
   './',
   './index.html',
