@@ -100,6 +100,33 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .fab:active{transform:translateX(-50%) scale(.96)}
 .fab svg{width:18px;height:18px}
 
+/* ---------- Book Detail (Chapter Select) ---------- */
+#view-detail{overflow-y:auto;padding:calc(var(--sa-t) + 12px) calc(var(--sa-r) + 18px) calc(var(--sa-b) + 48px) calc(var(--sa-l) + 18px)}
+.det-wrap{max-width:720px;margin:0 auto}
+.det-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.det-back{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--ink);padding:8px 10px 8px 4px;border-radius:10px;transition:background .2s}
+.det-back:hover,.det-back:active{background:var(--chip)}
+.det-back svg{width:20px;height:20px}
+.det-hero{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:18px}
+.det-top{display:flex;gap:16px;align-items:flex-start}
+.det-top .cover{width:68px;height:96px}
+.det-info{flex:1;min-width:0}
+.det-title{font-family:var(--serif);font-weight:600;font-size:19px;line-height:1.45;margin:0 0 6px;word-break:break-word}
+.det-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.det-actions .btn.primary{flex:1;min-width:170px;flex-direction:column;gap:1px;padding:10px 16px}
+.det-actions .btn.primary small{font-size:11px;opacity:.82;font-weight:400;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.det-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 8px}
+.det-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:4px 14px;box-shadow:var(--shadow)}
+.det-ch{display:flex;width:100%;text-align:left;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line);transition:opacity .15s}
+.det-ch:last-child{border-bottom:0}
+.det-ch:active{opacity:.65}
+.det-ch .n{color:var(--muted);font-size:12px;min-width:2.2em;font-variant-numeric:tabular-nums}
+.det-ch .t{flex:1;min-width:0;font-family:var(--serif);font-size:15px;line-height:1.45;word-break:break-word}
+.det-ch .r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.det-ch .sz{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.det-pill{font-size:10px;font-weight:500;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:1px 7px;border-radius:999px}
+.det-ch.cur .t{color:var(--accent);font-weight:600}
+
 /* ---------- Reader ---------- */
 #view-reader{background:var(--paper)}
 #reader-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -260,13 +287,41 @@ textarea.inp{min-height:180px;resize:vertical;font-family:var(--serif);line-heig
   </button>
 </main>
 
+<!-- ============ Book Detail (Chapter Select) ============ -->
+<section id="view-detail" class="view">
+  <div class="det-wrap">
+    <header class="det-nav">
+      <button class="det-back" id="btn-det-back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        本棚
+      </button>
+      <div class="row" style="gap:4px">
+        <button class="ghost" id="btn-det-add" style="padding:7px 12px;font-size:12px">＋ 話を追加</button>
+        <button class="icon-btn" id="btn-det-more" aria-label="本の操作">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="det-hero" id="det-hero"></div>
+    <div class="det-list-head">
+      <div class="tabs" id="det-tabs" style="margin:0;flex:1">
+        <button data-tab="ch" class="on" id="det-tab-ch">章一覧</button>
+        <button data-tab="bm" id="det-tab-bm">しおり</button>
+      </div>
+      <button class="ghost" id="btn-det-sort" style="padding:7px 11px;font-size:12px">1 → 最後</button>
+    </div>
+    <div class="det-card" data-pane="ch" id="det-ch-list"></div>
+    <div class="det-card hidden" data-pane="bm" id="det-bm-list"></div>
+  </div>
+</section>
+
 <!-- ============ Reader ============ -->
 <section id="view-reader" class="view vertical">
   <div class="bm-flag" id="bm-flag"></div>
   <div id="reader-scroll"><article id="reader-content"></article></div>
   <div class="mini-hint" id="mini-hint">中央タップでメニュー</div>
   <header class="bar top">
-    <button class="icon-btn" id="btn-back" aria-label="本棚へ戻る">
+    <button class="icon-btn" id="btn-back" aria-label="目次へ戻る">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
     <div class="bar-title"><b id="rd-book"></b><small id="rd-chapter"></small></div>
@@ -1009,7 +1064,124 @@ function renderLibrary() {
 $('#book-list').addEventListener('click', e => {
   const more = e.target.closest('[data-more]');
   if (more) { e.stopPropagation(); openBookMenu(more.dataset.more); return; }
-  const card = e.target.closest('.book'); if (card) openBook(card.dataset.id);
+  const card = e.target.closest('.book'); if (card) openDetail(card.dataset.id);
+});
+
+/* ================= Book Detail (Chapter Select) ================= */
+let detailBook = null;
+let detailSortDesc = false;
+
+function openDetail(id) {
+  const b = books.find(x => x.id === id); if (!b) return;
+  detailBook = b;
+  detailSortDesc = false;
+  $('#view-library').classList.remove('active');
+  reader.classList.remove('active', 'ui', 'aa-mode');
+  $('#view-detail').classList.add('active');
+  $('#view-detail').scrollTop = 0;
+  switchTab('#det-tabs', 'ch');
+  renderDetail();
+}
+function closeDetail() {
+  detailBook = null;
+  $('#view-detail').classList.remove('active');
+  $('#view-library').classList.add('active');
+  renderLibrary();
+}
+function renderDetail() {
+  const b = detailBook; if (!b) return;
+  const aa = isAA(b), unit = aa ? '話' : '章';
+  const total = b.chapters.length;
+  const curCh = Math.max(0, Math.min(total - 1, b.pos?.ch || 0));
+  const curRatio = b.pos?.ratio || 0;
+  const hasStarted = !!(b.lastReadAt || curCh > 0 || curRatio > 0.01);
+  const p = Math.round(bookProgress(b) * 100);
+  const metaUnit = aa
+    ? `<span class="badge-aa">AA</span>${total}話 ・ ${postCount(b).toLocaleString()}枠`
+    : `${total}章 ・ ${charCount(b).toLocaleString()}字`;
+  const resumeSub = `${curCh + 1}${unit}目「${b.chapters[curCh]?.title || ''}」${Math.round(curRatio * 100)}%`;
+
+  $('#det-hero').innerHTML = `
+    <div class="det-top">
+      <div class="cover ${aa ? 'aa-cover' : ''}" style="background:${coverColor(b.title)}"><span>${esc(b.title)}</span></div>
+      <div class="det-info">
+        <h2 class="det-title">${esc(b.title)}</h2>
+        <div class="book-meta">${metaUnit}${b.lastReadAt ? ' ・ ' + fmtDate(b.lastReadAt) : ''}</div>
+        <div class="book-meta" style="margin-top:8px">${hasStarted ? `${p}% 読了` : '未読'}</div>
+        <div class="progress" style="margin-top:6px"><i style="width:${p}%"></i></div>
+      </div>
+    </div>
+    <div class="det-actions">
+      ${hasStarted
+        ? `<button class="btn primary" id="btn-det-resume"><span>続きを読む</span><small>${esc(resumeSub)}</small></button>
+           <button class="btn" id="btn-det-first">第1${unit}から</button>`
+        : `<button class="btn primary" id="btn-det-resume"><span>第1${unit}から読む</span></button>`}
+    </div>`;
+
+  $('#btn-det-add').textContent = aa ? '＋ 話を追加' : '＋ 章を追加';
+  $('#det-tab-ch').textContent = `${aa ? '話' : '章'}一覧（${total}）`;
+  const bms = (b.bookmarks || []).slice().sort((x, y) => x.ch - y.ch || x.ratio - y.ratio);
+  $('#det-tab-bm').textContent = bms.length ? `しおり（${bms.length}）` : 'しおり';
+  const sortBtn = $('#btn-det-sort');
+  sortBtn.classList.toggle('hidden', total < 2 || !$('#det-tab-ch').classList.contains('on'));
+  sortBtn.textContent = detailSortDesc ? '最後 → 1' : '1 → 最後';
+
+  const indices = b.chapters.map((_, i) => i);
+  if (detailSortDesc) indices.reverse();
+  $('#det-ch-list').innerHTML = indices.map(i => {
+    const c = b.chapters[i];
+    const sub = aa ? `${splitAAPosts(c.text).length}枠` : `${c.text.replace(/\s/g, '').length.toLocaleString()}字`;
+    const isCur = hasStarted && i === curCh;
+    return `<button class="det-ch ${isCur ? 'cur' : ''}" data-detch="${i}">
+      <span class="n">${i + 1}</span>
+      <span class="t">${esc(c.title)}</span>
+      <span class="r">${isCur ? `<span class="det-pill">前回 ${Math.round(curRatio * 100)}%</span>` : ''}<span class="sz">${sub}</span></span>
+    </button>`;
+  }).join('');
+
+  $('#det-bm-list').innerHTML = bms.length
+    ? bms.map(m => `<div class="bm-item"><button class="go" data-detbm="${m.id}">${esc(b.chapters[m.ch]?.title || '')} ・ ${Math.round(m.ratio * 100)}%<small>${esc(m.text || '')}</small></button><button class="icon-btn" data-detdelbm="${m.id}" aria-label="削除">✕</button></div>`).join('')
+    : '<p class="book-meta" style="padding:16px 4px">しおりはまだありません。読書中に上部のしおりボタンで挟めます。</p>';
+}
+
+bindTabs('#det-tabs', '#view-detail', tab => {
+  $('#btn-det-sort').classList.toggle('hidden', !detailBook || detailBook.chapters.length < 2 || tab !== 'ch');
+});
+$('#btn-det-back').addEventListener('click', closeDetail);
+$('#btn-det-more').addEventListener('click', () => { if (detailBook) openBookMenu(detailBook.id); });
+$('#btn-det-add').addEventListener('click', () => {
+  if (!detailBook) return;
+  impModeLocked = false; refreshTargets();
+  $('#imp-target').value = detailBook.id; onTargetChange();
+  openSheet('sheet-import');
+});
+$('#btn-det-sort').addEventListener('click', () => { detailSortDesc = !detailSortDesc; renderDetail(); });
+$('#det-hero').addEventListener('click', e => {
+  if (!detailBook) return;
+  if (e.target.closest('#btn-det-resume')) {
+    const curCh = detailBook.pos?.ch || 0, curR = detailBook.pos?.ratio || 0;
+    openBook(detailBook.id, curCh, curR);
+  } else if (e.target.closest('#btn-det-first')) {
+    openBook(detailBook.id, 0, 0);
+  }
+});
+$('#det-ch-list').addEventListener('click', e => {
+  const row = e.target.closest('[data-detch]');
+  if (row && detailBook) openBook(detailBook.id, +row.dataset.detch, 0);
+});
+$('#det-bm-list').addEventListener('click', e => {
+  if (!detailBook) return;
+  const go = e.target.closest('[data-detbm]');
+  if (go) {
+    const m = (detailBook.bookmarks || []).find(x => x.id === go.dataset.detbm);
+    if (m) openBook(detailBook.id, m.ch, m.ratio);
+    return;
+  }
+  const del = e.target.closest('[data-detdelbm]');
+  if (del) {
+    detailBook.bookmarks = (detailBook.bookmarks || []).filter(x => x.id !== del.dataset.detdelbm);
+    Store.put(detailBook); renderDetail();
+  }
 });
 
 /* ================= Reader ================= */
@@ -1058,15 +1230,20 @@ function relayoutReader(anc = readingAnchor) {
   requestAnimationFrame(() => { isRefitting = false; });
 }
 
-function openBook(id) {
+function openBook(id, startCh = null, startRatio = null) {
   const b = books.find(x => x.id === id); if (!b) return;
+  detailBook = b;
   state.book = b;
   sessionOrient = null;
   readingAnchor = null;
   applySettings(false);
-  $('#view-library').classList.remove('active'); reader.classList.add('active');
+  $('#view-library').classList.remove('active');
+  $('#view-detail').classList.remove('active');
+  reader.classList.add('active');
   $('#rd-book').textContent = b.title;
-  openChapter(b.pos?.ch || 0, b.pos?.ratio || 0);
+  const ch = startCh != null ? startCh : (b.pos?.ch || 0);
+  const ratio = startRatio != null ? startRatio : (startCh != null ? 0 : (b.pos?.ratio || 0));
+  openChapter(ch, ratio);
   reader.classList.add('ui'); clearTimeout(openBook._t); clearTimeout(openBook._h);
   openBook._t = setTimeout(() => {
     reader.classList.remove('ui');
@@ -1101,8 +1278,16 @@ function closeReader() {
   sessionOrient = null;
   readingAnchor = null;
   try { screen.orientation?.unlock?.(); } catch {}
-  reader.classList.remove('active', 'ui', 'aa-mode'); $('#view-library').classList.add('active');
-  state.book = null; applySettings(false); renderLibrary();
+  reader.classList.remove('active', 'ui', 'aa-mode');
+  state.book = null; applySettings(false);
+  if (detailBook && books.some(x => x.id === detailBook.id)) {
+    $('#view-detail').classList.add('active');
+    renderDetail();
+  } else {
+    detailBook = null;
+    $('#view-library').classList.add('active');
+    renderLibrary();
+  }
 }
 function savePos(now) {
   if (!state.book) return;
@@ -1590,14 +1775,16 @@ $('#btn-save').addEventListener('click', async () => {
   if (target === 'new') {
     const book = { id: uid(), title: titleIn || guessTitle(text, mode), mode, chapters, pos: { ch: 0, ratio: 0 }, bookmarks: [], createdAt: Date.now(), source: importSource };
     books.push(book); await Store.put(book);
-    resetImport(); closeSheet(); renderLibrary(); openBook(book.id);
+    resetImport(); closeSheet(); renderLibrary(); openBook(book.id, 0, 0);
   } else {
     const b = books.find(x => x.id === target);
     if (chapters.length === 1 && (chapters[0].title === '本文' || chapters[0].title === '本編')) {
       chapters[0].title = titleIn || `第${b.chapters.length + 1}話`;
     }
     b.chapters.push(...chapters); await Store.put(b);
-    resetImport(); closeSheet(); renderLibrary(); toast(`「${b.title}」に${chapters.length}${isAA(b) ? '話' : '章'}を追加しました`);
+    resetImport(); closeSheet(); renderLibrary();
+    if (detailBook?.id === b.id) renderDetail();
+    toast(`「${b.title}」に${chapters.length}${isAA(b) ? '話' : '章'}を追加しました`);
   }
 });
 function resetImport() {
@@ -1627,11 +1814,14 @@ $('#bk-mode').addEventListener('click', async e => {
   const v = e.target.closest('button')?.dataset.v;
   if (!v || !menuBook) return;
   menuBook.mode = v; await Store.put(menuBook); updateBookMenuMeta(); renderLibrary();
+  if (detailBook?.id === menuBook.id) renderDetail();
   toast(v === 'aa' ? 'AA・やる夫スレ表示に切り替えました' : '小説表示に切り替えました');
 });
 $('#bk-rename').addEventListener('click', async () => {
   const t = $('#bk-title').value.trim(); if (!t) return;
-  menuBook.title = t; await Store.put(menuBook); renderLibrary(); toast('タイトルを変更しました');
+  menuBook.title = t; await Store.put(menuBook); renderLibrary();
+  if (detailBook?.id === menuBook.id) renderDetail();
+  toast('タイトルを変更しました');
 });
 function download(name, content, type) {
   const a = document.createElement('a');
@@ -1645,8 +1835,11 @@ $('#bk-export').addEventListener('click', () => {
 $('#bk-delete').addEventListener('click', async e => {
   const btn = e.currentTarget;
   if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = 'もう一度押すと削除します'; return; }
-  await Store.del(menuBook.id); books = books.filter(b => b.id !== menuBook.id);
-  closeSheet(); renderLibrary(); toast('削除しました');
+  const delId = menuBook.id;
+  await Store.del(delId); books = books.filter(b => b.id !== delId);
+  closeSheet();
+  if (detailBook?.id === delId) closeDetail(); else renderLibrary();
+  toast('削除しました');
 });
 
 /* ================= Backup ================= */
